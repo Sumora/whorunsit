@@ -39,7 +39,7 @@ nothing. There is no service of ours in between and no account: your key, your c
 ## Install
 
 ```
-pip install git+https://github.com/Sumora/whorunsit
+pip install whorunsit
 export GEMINI_API_KEY=...        # or OPENAI_API_KEY, or ANTHROPIC_API_KEY
 whorunsit acme.com
 ```
