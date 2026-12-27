@@ -28,7 +28,7 @@ It says "sure" about few companies. Of 740 companies drawn by lot, three in ten 
 sure about 125 (one in four), had a likely name for 75, and named nobody for 320.
 
 This was the fifth test. The three before it missed the bar of 95, the last one by a single answer. All five are in
-[bench](bench/README.md), four of them with every company and whether the answer was right, how the companies were drawn, and what to doubt: the
+[bench](https://github.com/Sumora/whorunsit/blob/main/bench/README.md), four of them with every company and whether the answer was right, how the companies were drawn, and what to doubt: the
 readers who judged were language models, checked with wrong names that we had mixed in.
 
 ## What it costs
@@ -39,7 +39,7 @@ nothing. There is no service of ours in between and no account: your key, your c
 ## Install
 
 ```
-pip install whorunsit
+pip install git+https://github.com/Sumora/whorunsit
 export GEMINI_API_KEY=...        # or OPENAI_API_KEY, or ANTHROPIC_API_KEY
 whorunsit acme.com
 ```
@@ -52,7 +52,7 @@ export WHORUNSIT_URL=http://localhost:11434/v1 WHORUNSIT_MODEL=qwen3
 
 `WHORUNSIT_KEY` is its key if it wants one, `WHORUNSIT_PRICE=0.30/2.50` its price in dollars for a million tokens read and
 written; without it no cents are counted. The numbers above were made with `gemini/gemini-3.5-flash-lite`. How good other
-models are at this, nobody has measured. You can: [bench](bench/README.md).
+models are at this, nobody has measured. You can: [bench](https://github.com/Sumora/whorunsit/blob/main/bench/README.md).
 
 **No model at all.** Without a key, or with `--no-model`, fixed rules read the pages. They find a little
 more than half as many people. They cannot tell how good an answer is, so all are "likely" unless an official register names them too. On 150
@@ -111,9 +111,9 @@ It has one tool, `who_runs_this_company`.
 - It does not open LinkedIn, Facebook and the like, or pages that want a login, and it uses no copy of the web made by others.
 - Official registers are asked only where their terms allow it: Norway, France, Czechia, Slovakia and Latvia, and the United
   Kingdom with your own free key in `COMPANIES_HOUSE_KEY` (that one had no part in our tests). The sentence that allows it stands beside each one in
-  [registers.py](src/whorunsit/registers.py).
+  [registers.py](https://github.com/Sumora/whorunsit/blob/main/src/whorunsit/registers.py).
 - It finds no e-mail addresses and no telephone numbers, and it cannot be asked about a person.
-- Whoever does not want to be named can say so, and no copy of the next release or a later one names them: [PRIVACY.md](PRIVACY.md).
+- Whoever does not want to be named can say so, and no copy of the next release or a later one names them: [PRIVACY.md](https://github.com/Sumora/whorunsit/blob/main/PRIVACY.md).
 
 If you write to the people it finds, the law of their country applies to you.
 

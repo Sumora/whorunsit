@@ -76,7 +76,7 @@ Commercial databases are not in the table. The terms of the two we looked at do 
 ## The files
 
 `test2.csv` to `test5.csv` have one line for each company: website, country, list, size, whether the website could be read, the level of the answer, and
-right, wrong or undecided. An empty result means that nobody judged it. No column holds a person's name, and 40 websites that are a
+right, wrong or undecided. An empty result means that nobody judged it. No column holds a person's name, and 40 websites (10 of them in `thrown_out.csv`) that are a
 person's full name or business are given as `sha256:` and the first 16 signs of the hash. Test 1 is missing because part of its companies came out of our own work.
 
 **What you cannot check from these files:** what was "likely" in test 3 (it stands together with "nobody"), which list a company of test 2 came from and whether it could

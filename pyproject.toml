@@ -21,6 +21,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.urls]
+Repository = "https://github.com/Sumora/whorunsit"
+Benchmark = "https://github.com/Sumora/whorunsit/blob/main/bench/README.md"
+Privacy = "https://github.com/Sumora/whorunsit/blob/main/PRIVACY.md"
+
 [project.scripts]
 whorunsit = "whorunsit.cli:main"
 
