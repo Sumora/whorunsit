@@ -1,0 +1,436 @@
+# The words whorunsit knows. Is your language missing, or a word of it? Add it here, no program needs to change.
+#
+# [a kind of word], and under it one line for each language: its code, two spaces, and the words with commas between them.
+# Capitals and accents do not matter. "Inhaber(in)" stands for Inhaber and Inhaberin, "propietari(o|a)" for propietario and
+# propietaria. The longest phrase that fits counts: a "vice president" is no president.
+
+# ---- Jobs: whoever runs the whole company -----------------------------------------------------------------------------------
+
+[runs]
+en  CEO, C E O, co CEO, chief executive(s), chief executive officer, chief exec, whole time director, CMD
+de  Geschäftsführer(in)(nen), geschäftsführende(r) Gesellschafter(in), geschäftsführende(r) Inhaber(in), geschäftsführende(r) Direktor(in), Geschäftsführung, Geschäftsleiter(in), Gesellschafter Geschäftsführer(in)
+de  Alleingeschäftsführer(in), Mitgeschäftsführer(in), Hauptgeschäftsführer(in), Betriebsinhaber(in), Vorstandsvorsitzende(r), Vorsitzende(r) des Vorstand(s|es), Vorstandssprecher(in), Sprecher(in) des Vorstand(s|es), GF
+de  Vorsitzende(r) der Geschäftsführung, Sprecher(in) der Geschäftsführung, Vorsitzende(r) der Geschäftsleitung
+fr  PDG, DG, président(e) directeur général, présidente directrice générale, directeur général, directrice générale, gérant(e)(s), co gérant(e), cogérant(e), gérant(e) associé(e), associé(e) gérant(e), dirigeant(e)(s), dirigeant(e) fondat(eur|rice)
+fr  chef(fe) d'entreprise, administrateur délégué, administratrice déléguée, directeur gérant, directrice gérante, gérant(e) propriétaire
+es  director(a) general, director(a) gerente, director(a) ejecutiv(o|a), gerente general, consejer(o|a) delegad(o|a), president(e|a) ejecutiv(o|a), administrador(a) únic(o|a), administrador(a) solidari(o|a), gerente propietari(o|a)
+es  soci(o|a) gerente, soci(o|a) administrador(a), representante legal y gerente
+pt  diret(or|ora) geral, director(a) geral, diret(or|ora) executiv(o|a), diret(or|ora) presidente, sóci(o|a) gerente, sóci(o|a) administrador(a), sóci(o|a) proprietári(o|a), gerente geral, administrador(a) delegad(o|a)
+it  amministratore delegato, amministratrice delegata, amministratore unico, amministratrice unica, direttore generale, direttrice generale, socio amministratore, socia amministratrice, socio titolare
+nl  algemeen directeur, algemeen directrice, directeur eigenaar, directeur eigena(res|resse), directeur bestuurder, directeur grootaandeelhouder, DGA, gedelegeerd bestuurder, afgevaardigd bestuurder, bestuursvoorzitter, zaakvoerder(s), zaakvoerster, statutair directeur
+sv  VD, verkställande direktör, koncernchef
+no  daglig leder, administrerende direktør, adm direktør, adm dir, konsernsjef, konserndirektør
+da  administrerende direktør, adm direktør, koncernchef, koncerndirektør, virksomhedsleder
+fi  toimitusjohtaja, konsernijohtaja
+pl  prezes(ka), prezes(ka) zarządu, dyrektor(ka) generaln(y|a), dyrektor(ka) zarządzając(y|a), dyrektor(ka) wykonawcz(y|a)
+cs  jednatel(ka), generální ředitel(ka), výkonn(ý|á) ředitel(ka), ředitel(ka) společnosti, předsed(a|kyně) představenstva
+sk  konateľ(ka), generáln(y|a) riaditeľ(ka), výkonn(ý|á) riaditeľ(ka), riaditeľ(ka) spoločnosti, predsed(a|níčka) predstavenstva
+hu  ügyvezető(k), ügyvezető igazgató(k), ügyvezető tulajdonos, vezérigazgató, cégvezető
+ro  director general, directo(r|are) general(ă), directo(r|are) executiv(ă), administrator unic, asociat unic
+bg  управител(и), управителка, изпълнителен директор, изпълнителна директорка, генерален директор, главен изпълнителен директор
+ru  генеральный директор, гендиректор, исполнительный директор, глава компании, руководитель компании
+uk  генеральн(ий|а) директор(ка), гендиректор(ка), виконавч(ий|а) директор(ка), керівни(к|ця) компанії
+sr  генерални директор, извршни директор, generaln(i|a) direktor(ica), glavn(i|a) direktor(ica), izvršn(i|a) direktor(ica), direktor(ica) društva, direktor(ica) podjetja, predsedn(ik|ica) uprave, predsjedni(k|ca) uprave, član(ica) uprave
+lt  generalinis direktorius, generalinė direktorė, direktorius, direktorė, vykdomasis direktorius, vykdančioji direktorė, įmonės vadov(as|ė)
+lv  valdes priekšsēdētāj(s|a), valdes locek(lis|le), ģenerāldirektor(s|e), izpilddirektor(s|e)
+et  tegevjuht, tegevdirektor, juhatuse esimees, juhatuse liige
+el  διευθύνων σύμβουλος, διευθύνουσα σύμβουλος, γενικός διευθυντής, γενική διευθύντρια, διαχειριστ(ής|ές), διαχειρίστρια
+tr  genel müdür, icra kurulu başkanı, yönetici ortak, şirket müdürü
+he  (ו)מנכ"ל, (ו)מנכ"לית, (ו)מנכל, (ו)מנכלית, (ו)מנהל כללי, (ו)מנהלת כללית
+ar  الرئيس التنفيذي, الرئيسة التنفيذية, المدير العام, المديرة العامة, المدير التنفيذي
+ja  代表取締役, 代表取締役社長, 代表取締役会長, 取締役社長, 代表社員, 代表者, 代表者名, 社長
+zh  首席执行官, 首席執行官, 总经理, 總經理, 执行总裁, 执行董事, 董事总经理, 董事總經理, 执行长, 執行長, 总裁, 總裁, 负责人, 負責人, 法定代表人
+ko  대표이사, 대표자, 대표, 사장
+id  direktur utama, presiden direktur, pengarah urusan
+vi  tổng giám đốc, giám đốc điều hành
+
+[managing]
+en  managing director(s), joint managing director, managing partner(s), managing member, managing principal
+es  soci(o|a) director(a), sóci(o|a) diret(or|ora), geschäftsführende(r) Partner(in), associé(e) directeur
+
+[only one of them]
+en  CEO, chief executive, chief executive officer, group CEO, president and CEO
+de  Vorstandsvorsitzende(r), Vorsitzende(r) der Geschäftsführung, Sprecher(in) der Geschäftsführung
+fr  PDG, président(e) directeur général, présidente directrice générale, directeur général, directrice générale, director(a) general, gerente general, consejer(o|a) delegad(o|a), consigliere delegato, consigliera delegata, diret(or|ora) geral, amministratore delegato, direttore generale, algemeen directeur
+sv  VD, verkställande direktör, koncernchef, daglig leder, administrerende direktør, adm direktør, adm dir, toimitusjohtaja
+pl  prezes(ka), prezes(ka) zarządu, dyrektor generalny, generální ředitel, generálny riaditeľ, vezérigazgató, director general, изпълнителен директор, генеральный директор, генеральний директор, generalni direktor, generalinis direktorius, tegevjuht, διευθύνων σύμβουλος, genel müdür, מנכ"ל, מנכ"לית, الرئيس التنفيذي, 首席执行官
+
+[presides]
+en  obmann, obfrau, executive chair, executive chair(man|woman|person), president, president(e|a), président(e)
+
+[founded]
+en  founder(s), co founder(s), cofounder(s), founding partner(s), founding director, founding CEO, founding member and CEO
+de  Gründer(in)(nen), Mitgründer(in)(nen), Mitbegründer(in), Firmengründer(in), Gründungspartner(in), Gründungsgesellschafter(in)
+fr  fondateur(s), fondatrice(s), co fondateur(s), co fondatrice(s), cofondateur(s), cofondatrice(s), associé(e) fondateur, associée fondatrice
+es  fundador(a)(es), co fundador(a)(es), cofundador(a)(es), soci(o|a) fundador(a), sóci(o|a) fundador(a)
+it  fondat(ore|rice|ori), co fondat(ore|rice), cofondat(ore|rice), soci(o|a) fondat(ore|rice)
+nl  oprichter(s), oprichtster, mede oprichter, medeoprichter
+no  grundare, medgrundare, grunnlegger, gründer, medgründer, grundlægger, medgrundlægger, stifter, medstifter, perustaja, perustajaosakas
+pl  założyciel(ka), współzałożyciel(ka), zakladatel(ka), spoluzakladatel(ka), zakladateľ(ka), alapító, alapítója, társalapító, fondator, fondatoare, cofondator
+sr  osnivač(ica), suosnivač, ustanovitelj(ica), soustanovitelj(ica), įkūrėj(as|a), dibinātāj(s|a), asutaja, kaasasutaja
+ru  основател(ь)(ят), основателка, съосновател, сооснователь, засновни(к|ця), співзасновни(к|ця), оснивач
+el  ιδρυτής, ιδρύτρια, συνιδρυτής
+tr  kurucu, kurucu ortak, kurucusu
+he  (ו)מייסד, (ו)מייסדת, ממייסדי, (ו)מייסד שותף, (ו)מייסדת שותפה, המייסד, המייסדת, המייסדים, المؤسس, مؤسس, مؤسسة, المؤسسة, الشريك المؤسس
+ja  創業者, 創立者, 创始人, 創辦人, 创办人, 联合创始人, 창업자, 설립자
+
+[founded by]
+en  founded by, co founded by, cofounded by, created by, started by, set up by, opened by, established by, gegründet von, gegründet durch, fondé(e) par, créé(e) par, fundad(o|a) por, cread(o|a) por, fondat(o|a) da, creat(o|a) da, opgericht door
+sv  grundat av, startat av, startet av, grunnlagt av, grundlagt af, perustanut, założon(a|y) przez, założył(a), založil(a), založen(a|o), alapította, înființat(ă) de, fondat(ă) de, основана от, основан от, заснована, заснован, основана, основан, osnova(o|la), ustanovil(a), įkūrė, dibināja, asutas, ιδρύθηκε από, kuran
+
+[owns]
+en  owner(s), co owner(s), owner operator, owner manager, owner and operator, proprietor(s), proprietress, sole proprietor
+de  Inhaber(in)(nen), Mitinhaber(in), Firmeninhaber(in), Geschäftsinhaber(in), Praxisinhaber(in), Ladeninhaber(in), Eigentümer(in)(nen), Miteigentümer(in)
+fr  propriétaire(s), copropriétaire, co propriétaire, patron(ne) fondat(eur|rice)
+es  propietari(o|a)(s), co propietari(o|a), copropietari(o|a), dueñ(o|a)(s), proprietári(o|a)(s), don(o|a)
+it  titolare, titolari, contitolare, proprietari(o|a)
+nl  eigenaar, eigena(ren|res|resse), mede eigenaar, mede eigenares
+sv  ägare, delägare, innehavare, innehaver, indehaver, medindehaver, ejer, medejer, eier, medeier, omistaja, yrittäjä
+pl  właściciel(ka)(e), współwłaściciel(ka), majitel(ka), spolumajitel(ka), majiteľ(ka), tulajdonos, társtulajdonos, proprietar(ă)
+sr  vlasnik, vlasnica, suvlasnik, lastnik, lastnica, solastnik, savinink(as|ė), īpašnie(ks|ce), omanik
+ru  собственик, собственичка, владел(ец|ица), собственник, власни(к|ця), співвласни(к|ця), власник
+el  ιδιοκτήτης, ιδιοκτήτρια
+tr  sahibi, şirket sahibi
+he  (ו)בעלים, הבעלים, בעל העסק, בעלת העסק
+
+[directs]
+en  director(s), principal, general manager, GM, company director, executive director, practice manager
+de  Direktor(in), Vorstand, Vorstände, Geschäftsleitung, Betriebsleiter(in), Chefin, Firmenchef(in), Seniorchef(in), Juniorchef(in)
+fr  directeur, directrice, direction
+es  gerente(s), administrador(a)(es), directora, diretor(a), gerência
+it  direttore, direttrice, amministratore, amministratrice
+da  direktør, direktör, bedriftsleder, driftsleder, styrer, johtaja
+pl  dyrektor(ka), ředitel(ka), riaditeľ(ka), igazgató, conducător, direktor(ica), vadītāj(s|a), juhataja, juht, vadov(as|ė)
+ru  директор(ка), директорът, руководитель, керівник, ръководител
+el  διευθυντής, διευθύντρια
+tr  müdür, yönetici, yönetim, מנהל, מנהלת, المدير, مدير, giám đốc, direktur, 院長, 院长
+
+[shares]
+en  partner(s), equity partner, senior partner, general partner, name partner
+de  Partner(in)(nen), Gesellschafter(in)(nen)
+fr  associé(e)(s), soci(o|a), sóci(o|a), vennoot, maat, wspólni(k|czka), společník
+
+[chairs]
+en  chair, chair(man|woman|person), chair(man|woman|person) of the board, board chair, chair(man|woman|person) emeritus, president of the board, board member, member of the board, board of directors, board director, non executive director, independent director, NED, trustee
+de  Aufsichtsrat, Aufsichtsratsvorsitzende(r), Vorsitzende(r) des Aufsichtsrat(s|es), Beirat, Mitglied des Vorstand(s|es), Vorsitzende(r), Verwaltungsrat, Präsident(in) des Verwaltungsrates
+fr  président(e) du conseil, membre du conseil, presidente del consejo, presidente do conselho, presidente del consiglio, consejer(o|a), consigliere
+sv  styrelseordförande, styrelseledamot, styreleder, styremedlem, bestyrelsesformand, hallituksen puheenjohtaja, przewodnicząc(y|a) rady nadzorczej, yönetim kurulu başkanı
+
+# ---- What a legal page calls the one who stands for the company, or for its website -------------------------------------------
+
+[by law]
+de  vertreten durch, vertretungsberechtigt(e)(r), vertretungsberechtigte(r) Geschäftsführer, vertretungsberechtigte Gesellschafter, vertretungsberechtigte Person(en), gesetzlich vertreten durch, represented by, legally represented by, authorised representative(s)
+fr  représentant(e) légal(e), représentée par, représenté par
+es  representante legal, representada por, representado por, responsable legal, legale rappresentante, rappresentante legale, rappresentata da
+nl  vertegenwoordigd door, wettelijk vertegenwoordiger, företräds av, repræsenteret ved, representert ved
+pl  reprezentowan(a|y) przez, zastoupen(a|á|ý), zastúpen(a|á|ý), képviselő, képviseli, törvényes képviselő, reprezentant legal, reprezentată de, reprezentat de, reprezentată prin, uprava, uprava društva, zakoniti zastopnik, zakoniti zastupnik, odgovorna oseba, odgovorna osoba
+bg  представлявано от, представляван от, представлявана от, представител, законен представител, в лице на, в лицето на, в особі, νόμιμος εκπρόσωπος
+
+[publisher]
+fr  directeur de la publication, directrice de la publication, directeur de publication, directrice de publication, responsable de la publication, responsable de publication, directeur de la rédaction, ansvarig utgivare, ansvarlig utgiver, vastaava päätoimittaja, redaktor naczelny
+
+[by law, on a legal page only]
+es  titular, titular del sitio, titular de la web, administrador, administradora, gerente, titolare, amministratore, administrator, zastopnik, zastupnik
+
+[answers for the site]
+de  Angaben gemäß, Angaben nach, Angaben laut, Angaben im Sinne, Diensteanbieter(in), Dienstanbieter, Betreiber(in), Websitebetreiber, Seitenbetreiber, Webseitenbetreiber, Anbieter(in), verantwortlich(e)(r), verantwortliche Stelle, Herausgeber(in), Medieninhaber(in), Inh
+fr  éditeur, éditrice, éditeur du site, éditeur de la publication, édité par, propriétaire du site, propriété de, entreprise individuelle
+es  titular del sitio, responsable del sitio, responsable del tratamiento, titolare del sito, titolare del trattamento, prestador del servicio
+nl  eigenaar, innehaver, ejer, ansvarlig, ansvarig, provozovatel, prevádzkovateľ, üzemeltető, wydawca
+
+[others on a legal page]
+de  Datenschutzbeauftragte(r), Beauftragte(r) für den Datenschutz, Datenschutz, Webdesign, Webagentur, Hosting, Hoster, Redaktion, Jugendschutzbeauftragte(r), Umsetzung, Realisierung, Realisation, Gestaltung, Programmierung, Konzept, Konzeption, Bildnachweis(e), Foto(s), Fotograf(in)
+en  data protection officer, DPO, webmaster, web design, design by, powered by, photo(s), photo credits, photography, credits, website by, site by, hosted by, built by
+fr  délégué à la protection, délégué à la protection des données, hébergeur, hébergement, hébergé par, conception, réalisation, développement, crédits, crédits photo, diseño web, desarrollo, alojamiento, sviluppo, realizzazione, hosting provider, webudvikling
+
+# ---- Jobs: the head of one part ---------------------------------------------------------------------------------------------
+
+[chief of]
+sales  CRO, CCO, Vertriebsvorstand
+marketing  CMO, Marketingvorstand
+finance  CFO, DAF, RAF, Finanzvorstand
+people  CHRO, CPO people, DRH, RRH, Personalvorstand
+technology  CTO, CIO, CPTO, DSI, Technikvorstand
+operations  COO
+product  CPO
+security  CISO, CSO
+legal  CLO, general counsel, Chefjustiziar(in), Syndikus
+data  CDO, CAIO
+other  CXO, CGO, CINO, CVO, CSciO
+
+[leads]
+en  SVP, EVP, senior vice president, executive vice president, senior VP, executive VP, group vice president, Bereichsvorstand
+
+[heads]
+en  vice president, vice presidents, VP, head(s), global head
+de  Leiter(in)(nen), Leitung, Abteilungsleiter(in), Bereichsleiter(in), Hauptabteilungsleiter(in), Ressortleiter(in), Chef
+fr  responsable, chef(fe), chef(fe) de service, responsabile, responsável, jef(e|a), capo, hoofd
+no  sjef, leder, lederen, kierowni(k|czka), vedoucí, vedúc(i|a), vezető, șef, начальник, начальниця, vodja, voditelj(ica), osakonnajuhataja, päällikkö, προϊστάμενος, προϊσταμένη
+pl  kierowni(k|czka) działu, dyrektor(ka) działu, vedoucí oddělení, vedúc(i|a) oddelenia, osztályvezető, vodja oddelka, voditelj(ica) odjela, skyriaus vadov(as|ė), nodaļas vadītāj(s|a), osakonna juhataja
+uk  керівни(к|ця) відділу, начальни(к|ця) відділу, руководитель отдела, начальник отдела, ръководител(ка) отдел, ръководител(ка) на отдел, шеф
+
+[manager]
+en  manager(s), lead(s), leader, team leader, supervisor, coordinator, controller, foreman
+de  Teamleiter(in), Projektleiter(in), Bauleiter(in), Filialleiter(in), Koordinator(in)
+fr  chef(fe) de projet, chef(fe) d'équipe, coordinateur, coordinatrice, coordinador(a), coordenador(a), coordinatore, teamleider, projektledare, prosjektleder, projektleder, koordynator(ka), specjalista
+
+[fields]
+sales  sales, revenue, commercial, Vertrieb(s), Verkauf(s), vente(s), commercial(e), ventas, comercial, vendite, commerciale, vendas, verkoop, commercieel, försäljning(s), sälj, salg(s), kommerciel, kommersiell, sprzedaż(y), handlow(y|a), ds sprzedaży, prodej(e), obchodní, obchodu, predaja, értékesítési, értékesítés, kereskedelmi, vânzări, comercială, продажи, продаж(ів), продажби, търговски, коммерческий, комерційний, prodaj(a|e|ni), pardavimų, pārdošanas, müügi, πωλήσεων, satış, מכירות, 営業, 销售
+marketing  marketing(u), mercadeo, mercadotecnia, marknad(s), marknadsföring(s), marked(s), markedsføring(s), markkinointi, marketingov(ý|á), marketingow(y|a), маркетинг(у|а), маркетингу, márketing, rinkodaros, mārketinga, turundus(e), μάρκετινγκ, pazarlama, שיווק, マーケティング, 市场
+finance  finance(s), financial, treasury, treasurer, Finanzen, Finanz, kaufmännische(r), financier, financière, administratif et financier, administrative et financière, finanzas, financier(o|a), finanziari(o|a), finanza, finanças, financeir(o|a), financieel, financiën, ekonomi, økonomi, talous, finansow(y|a), finansów, finanční, finančn(ý|á), financií, pénzügyi, financiar(ă), финансов(ый|ий), финансовый, фінансовий, финанси, финансов, financij, finančni, finansų, finanšu, finants, οικονομικ(ός|ών), finans, mali işler, כספים, 財務, 财务
+people  people, HR, human resources, human relations, people and culture, talent, personnel, Personal, Personalwesen, Human Resources, ressources humaines, RH, recursos humanos, RRHH, gestión humana, talento humano, risorse umane, pessoas, personeel, personeelszaken, HR sjef, personale, henkilöstö, kadr, personaln(y|a), personalist(a|ka), personální, personáln(y|a), humán, humánerőforrás, resurse umane, персонала, персонал(у|ом), човешки ресурси, кадрів, ljudskih potencijala, kadrovske, personalo, personāla, personali, ανθρώπινου δυναμικού, insan kaynakları, משאבי אנוש, 人事
+technology  technology, technical, IT, ICT, information, information technology, information systems, engineering, software, software engineering, technology officer, technisch(e)(r), Technik, Entwicklung, Informatik, EDV, technique, informatique, systèmes d'information, tecnología, técnic(o|a), sistemas, informática, tecnologia, tecnic(o|a), informatica, techniek, teknik, teknisk, tekninen, techniczn(y|a), informatyki, technick(ý|á), műszaki, informatikai, tehnic(ă), технически, технический, технічний, tehničn(i|a), tehničk(i|a), technikos, tehniskais, tehnika, τεχνικ(ός|ή), teknik, bilgi işlem, טכנולוגיה, 技術, 技术
+operations  operations, operating, operational, Betrieb(s), exploitation, opérations, operaciones, operativ(o|a), operazioni, operações, operationeel, drift(s), operacyjn(y|a), provozní, prevádzkov(ý|á), операционный, операційний
+product  product(s), Produkt, Produktmanagement, produit(s), producto, prodotto, produto, produktu
+legal  legal, Recht, juridique, jurídic(o|a), legale, juridisch, prawn(y|a)
+support  customer success, customer service, customer care, customer experience, customer support, client services, customers, customer, support, Kundenservice, Kundendienst, Kundenbetreuung, service client, relation client, relations clients, atención al cliente, assistenza clienti, klantenservice
+business development  business development, business growth, growth, partnerships, alliances, channel(s), Geschäftsentwicklung, desarrollo de negocio, sviluppo commerciale, développement commercial, partnerships and alliances
+communications  communication(s), PR, public relations, brand, branding, content, Kommunikation, Unternehmenskommunikation, Öffentlichkeitsarbeit, comunicación, comunicazione, comunicação, communicatie, kommunikation(s), kommunikasjon(s), komunikacji, komunikace
+digital  digital, digital marketing, online, online marketing, e commerce, ecommerce, social media, SEO, performance, field marketing, product marketing, digitalisation, digitalization, Digitalisierung, numérique
+data  data, analytics, AI, artificial intelligence, business intelligence, data science
+security  security, information security, cyber security, cybersecurity, compliance, privacy, trust and safety, health and safety, safety
+purchasing  purchasing, procurement, sourcing, buying, Einkauf(s), Beschaffung, achats, compras, acquisti, inkoop, inköp(s), indkøb(s), innkjøp(s), zakupów, nákupu, beszerzési, доставки, закупок, nabave, nabavke
+production  production, manufacturing, Produktion(s), Fertigung(s), Werk(s), producción, produzione, produção, productie, produkcji, výroby, výrobní, termelési, producție, производство, производства, виробництва, proizvodnje, gamybos, ražošanas
+logistics  logistics, supply chain, warehouse, Logistik, Lager, logistique, logística, logistica, logistiek, logistyki, logistiky, логистика, logistike
+quality  quality, quality assurance, QA, QM, Qualität(s), Qualitätsmanagement, qualité, calidad, qualità, qualidade, kwaliteit(s), kvalitet(s), jakości, kvality, minőségügyi, качество
+accounting  accounting, accountant, accounts, bookkeeping, controlling, Buchhaltung, Rechnungswesen, comptabilité, comptable, contabilidad, contabilità, contabilidade, boekhouding, redovisning, regnskab(s), regnskap(s), księgowości, główna księgowa, účetní, könyvelés, contabil, счетоводство, бухгалтерия, računovodstvo, buhalterija
+
+[other fields]
+en  field, key account(s), strategic account(s), major accounts, enterprise accounts, account management, design, creative, research, R and D, R&D, research and development, innovation, strategy, transformation, learning, training, projects, project management, clinical, medical, scientific, science, education, investment(s), investor relations, asset management, property, properties, property management, sustainability, administration, Verwaltung, corporate services, facilities, maintenance, construction, capital markets, tax, risk, audit, insurance, advisory, consulting, service, services
+
+[ends in a head]
+de  leiter(in)(nen), leitung, chef(in), direktor(in), sjef, leder, direktør, direktör, ledare
+
+[ends in a helper]
+de  assistent(in), assistenz, sekretär(in), sekretariat, referent(in), mitarbeiter(in), beauftragte(r), sachbearbeiter(in), vertreter(in), praktikant(in), student(in), konsulent, assistentti
+
+[ends in a trade]
+de  meister(in), techniker(in), ingenieur(in), architekt(in), anwalt, anwältin, arzt, ärztin, prüfer(in), berater(in), wirt(in), kaufmann, kauffrau, mann, frau, therapeut(in), pädagog(e|in), designer(in), biolog(e|in), chemiker(in), physiker(in), informatiker(in), tischler(in), schreiner(in), elektriker(in), monteur(in), friseur(in), kosmetiker(in), optiker(in), akustiker(in), bäcker(in), koch, köchin, maler(in), gesell(e|in), planer(in), gärtner(in), trainer(in)
+
+# ---- What takes a job back, or gives it to somebody else ----------------------------------------------------------------------
+
+[former]
+en  former, formerly, ex, previous, previously, past, prev, erstwhile, retired, outgoing, departing, emeritus, emerita, late, deceased, resigned, stepped down, left, exited, sold, no longer, inactive, on leave, on maternity leave, on parental leave, sabbatical, until recently
+de  ehemalige(r)(n), ehemals, frühere(r)(n), früher, vormals, vormalige(r), ausgeschieden, verstorben(e)(r), im Ruhestand, a D, i R, bisherige(r), in Elternzeit
+fr  ancien(ne)(s), anciennement, ex, en retraite, retraité(e), décédé(e), feu
+es  antigu(o|a), anterior, exdirector(a), jubilad(o|a), fallecid(o|a), aposentad(o|a), falecid(o|a)
+it  già, ex, in pensione, defunt(o|a), precedente
+nl  voormalig(e), oud, vorige, tidigare, före detta, fd, förre, tidligere, forhenværende, fhv, avgått, entinen, eläkkeellä, gepensioneerd(e)
+pl  był(y|a), były, emerytowany, bývalý, bývalá, volt, korábbi, fost(ul|a), бивш(а), бывш(ий|ая), колишн(ій|я), bivš(i|a), nekdanj(i|a), buvęs, buvusi, bijušais, bijusī, endine, πρώην, eski, לשעבר, السابق, 前, 元
+
+[not yet]
+en  designate, elect, incoming, future, aspiring, in training, in residence, zukünftige(r), designiert(e)(r), in Ausbildung, futur(e), futur(o|a), entrante
+
+[interim]
+en  acting, interim, ad interim, temporary, kommissarisch(e)(r), par intérim, intérimaire, interin(o|a), en funciones, waarnemend, tillförordnad, tf, konstituert, konstitueret, vikarierande, vikar, fungerende, fungerande, p o, pełniący obowiązki, врио, в о, vršilac dužnosti, v d, zastępując(y|a)
+
+[deputy]
+en  deputy, dy, vice, stellvertretende(r), stellvertreter(in), stellv, stv, Vize, adjoint(e), adjoint(e) au, sous directeur, sous directrice, délégué(e), subdirector(a), adjunt(o|a), vice direttore, vicedirettore, vicepresident(e|a), condirettore, adjunct, plaatsvervangend, plv, vice VD, vVD, ställföreträdande, stf, bitr, biträdande, nestleder, souschef, stedfortrædende, varatoimitusjohtaja, zastępca, z ca, wiceprezes(ka), wicedyrektor(ka), zástupce, zástupca, helyettes, adjunct, заместник, заместитель, заступник, zamenik, zamjenik, namestnik, pavaduotoj(as|a), vietniek(s|ce), asetäitja, αναπληρωτής, yardımcısı, (ו)סגן, (ו)סגנית, (ו)סמנכ"ל, (ו)סמנכ"לית, نائب, 副社長, 副总经理, 副總經理, 부사장
+
+[helps]
+en  assistant, assistant to, executive assistant, personal assistant, EA, PA, secretary, chief of staff, office of, office, office manager, associate, intern, trainee, apprentice, student, volunteer, ambassador, reports to, reporting to, support to, right hand, right hand to, adviser(s), advisor(s), advisory board, consultant to, mentor, coach to, fractional, observer
+de  Assistent(in), Assistenz, Assistenz der, Sekretär(in), Sekretariat, Referent(in), Vorstandsassistent(in), Geschäftsführungsassistent(in), Geschäftsleitungsassistent(in), Werkstudent(in), Praktikant(in), Auszubildende(r), Azubi, Berater(in) der, Beirat, rechte Hand, Sachbearbeiter(in)
+fr  assistant(e), assistant(e) de direction, secrétaire, attaché(e), chargé(e) de mission, conseill(er|ère), stagiaire, alternant(e), apprenti(e), asistente, secretari(o|a), ayudante, asesor(a), becari(o|a), assistente, segretari(o|a), segreteria, collaboratore, collaboratrice, secretaresse, medewerker, adviseur
+sv  assistent, sekreterare, rådgivare, sekretær, rådgiver, konsulent, medarbejder, medarbeider, avustaja, asystent(ka), asystent(ka) zarządu, sekretarka, asistent(ka), sekretářka, sekretárka, asszisztens, titkárnő, secretar(ă), асистент(ка), секретар(ка), помощник, помічник, ассистент, tajnica, asistentė, asistents, βοηθός, asistan, עוזר, עוזרת, 秘書
+
+# ---- What stands beside a job ----------------------------------------------------------------------------------------------
+
+[lands]
+eu  Europe, Europa, EU, EMEA, DACH, D A CH, Benelux, Nordics, Nordic, Norden, Scandinavia, Skandinavien, Iberia, Baltics, Baltikum, CEE, Balkans, Central Europe, Eastern Europe, Western Europe, Southern Europe, Northern Europe, Mitteleuropa, Osteuropa
+xx  Asia, Asien, Asie, APAC, Asia Pacific, APJ, ANZ, Oceania, ASEAN, South Asia, Southeast Asia, South East Asia, Middle East, MENA, MEA, GCC, Africa, Afrika, Afrique, Americas, Americas, America, North America, South America, Latin America, LATAM, Caribbean, Maghreb
+en  Argentina, Australia, Austria, Bahrain, Bangladesh, Belgium, Brazil, Bulgaria, Canada, Chile, China, Colombia, Croatia, Cyprus, Czechia, Czech Republic, Denmark, Egypt, England, Estonia, Finland, France, Germany, Ghana, Greece, Hong Kong, Hungary, Iceland, India, Indonesia, Iraq, Ireland, Israel, Italy, Japan, Jordan
+en  Kazakhstan, Kenya, Korea, South Korea, Kuwait, Latvia, Lebanon, Lithuania, Luxembourg, Malaysia, Malta, Mexico, Morocco, Nepal, Netherlands, New Zealand, Nigeria, Norway, Oman, Pakistan, Panama, Peru, Philippines, Poland, Portugal, Qatar, Romania, Russia, Saudi Arabia, Scotland, Serbia, Singapore, Slovakia
+us  Alabama, Alaska, Arizona, Arkansas, California, Colorado, Connecticut, Delaware, Florida, Georgia, Hawaii, Idaho, Illinois, Indiana, Iowa, Kansas, Kentucky, Louisiana, Maine, Maryland, Massachusetts, Michigan, Minnesota, Mississippi, Missouri, Montana, Nebraska, Nevada, New Hampshire, New Jersey, New Mexico, New York, North Carolina
+us  North Dakota, Ohio, Oklahoma, Oregon, Pennsylvania, Rhode Island, South Carolina, South Dakota, Tennessee, Texas, Utah, Vermont, Virginia, Washington, West Virginia, Wisconsin, Wyoming, Ontario, Quebec, British Columbia, Alberta, New South Wales, Queensland, Bayern, Hessen, Sachsen
+en  Slovenia, South Africa, Spain, Sri Lanka, Sweden, Switzerland, Taiwan, Thailand, Tunisia, Turkey, Turkiye, UAE, United Arab Emirates, UK, U K, United Kingdom, Great Britain, Ukraine, United States, USA, U S, US, Uruguay, Vietnam, Wales, Uzbekistan
+de  Deutschland, Österreich, Schweiz, Frankreich, Italien, Spanien, Polen, Niederlande, Belgien, Tschechien, Ungarn, Großbritannien, Dänemark, Schweden, Norwegen, Finnland, Türkei, Rumänien, Griechenland, Russland
+fr  Allemagne, Autriche, Suisse, Italie, Espagne, Pologne, Pays Bas, Belgique, Royaume Uni, Etats Unis, Maroc, Tunisie, Algérie, Algeria, Sénégal, Côte d'Ivoire, Europe du Sud
+es  España, México, Alemania, Francia, Italia, Portugal, Brasil, Perú, Suecia, Polonia, Reino Unido, Estados Unidos, América Latina, Germania, Spagna, Svizzera, Francia, Sverige, Norge, Danmark, Suomi, Nederland, België, Polska, Česko, Adria, Hrvatska, Srbija, Slovenija, Slovensko, Lietuva, Latvija, Eesti, България, Magyarország, România
+
+[parts]
+en  division, divisional, region, regional, area, district, territory, zone, cluster, unit, business unit, practice, segment, sector, vertical, branch, department, dept, franchise, franchisee, team, store, shop, restaurant, clinic, site, plant, office, country, state, north, south, east, west, northern, southern, eastern, western, central
+de  Filiale, Niederlassung, Zweigstelle, Standort, Region, Bezirk, Nord, Süd, Ost, West, Abteilung, Bereich, Betriebsrat, Verein, Gebiet
+fr  filiale, succursale, agence, région, oficina, sucursal, delegación, zona, filial, vestiging, filiaal, avdeling, avd, afdeling, oddział, oddziału, pobočka, pobočky, fióktelep, клон, филиал, філія, podružnica
+
+[small words]
+en  the, our, your, of, in, on, for, with, next, meet, joins, joined, is, named, appointed, becomes, became, serves, to, by, as, its, a, an, and, global, group, worldwide, international, corporate, company, business, firm, senior, sr, junior, jr, executive, general, overall, chief, officer, joint, current, now, new, also, mr, mrs, ms, dr, prof, since, present, today, member, board member, founding, technical, responsible, national
+de  der, die, das, des, dem, den, dr, für, im, in, von, vom, und, bei, zum, zur, seit, heute, Konzern, Gruppe, Unternehmens, Firma, gesamt, Mitglied, Herr, Frau, Dipl, Ing, sowie, unser(e), Gesellschaft, technische(r), geschäftsführende(r), stellv
+fr  le, la, les, du, de, des, d, l, au, aux, en, et, chez, groupe, société, depuis, notre, technique, el, los, las, del, y, desde, grupo, empresa, nuestro, nuestra, il, lo, gli, i, dello, della, dal, e, gruppo, azienda, o, os, as, do, da, dos, desde
+nl  ds, het, een, van, onze, sinds, en, groep, bedrijf, i, på, för, av, vår, sedan, och, av, til, og, for, fra, siden, firmy, spółki, od, i, a, z, společnosti, spoločnosti, cég, компании, компанії, на, фирмата, дружеството
+
+[and]
+en  and, und, et, y, e, en, och, og, i, a, ja, ir, un, és, și, si, și, ve, и, і, та, й, και, sowie, plus, as well as, u, in
+
+[at]
+en  at, bei, beim, chez, hos, presso, bij, ved, at the
+
+[beside a job]
+en  co, investor, angel investor, author, speaker, entrepreneur, serial entrepreneur, mentor, coach, shareholder, architect, engineer, designer, developer, consultant, creator, maker, doctor, physician, dentist, veterinarian, vet, attorney, lawyer, solicitor, barrister, accountant, broker, realtor, agent, pharmacist, optician, optometrist
+en  stylist, chef, head chef, baker, brewer, winemaker, farmer, artist, photographer, producer, editor, writer, teacher, trainer, therapist, psychologist, surgeon, nurse, scientist, researcher, professor, programmer, operator, builder, carpenter, plumber, electrician, mechanic, creative, visionary, evangelist, strategist, treasurer, registrar
+en  inventor, buyer, publisher, contractor, estimator, surveyor, planner, analyst, technician, installer, florist, jeweller, tailor, barber, groomer, instructor, pilot, translator, interpreter, notary
+en  MBA, PhD, Ph D, MD, M D, CPA, CFA, FCA, ACA, FCCA, ACCA, MSc, M Sc, BSc, B Sc, BA, B A, MA, M A, B Eng, M Eng, LLM, LL M, LLB, LL B, JD, J D, RN, PE, PMP, Esq, FRICS, MRICS, CEng, OBE, MBE, FCMA, DDS, DMD, DVM, EMBA, Dr Ing, Dr med, Dr rer nat, Dipl Ing, Dipl Kfm, Dipl Kffr, Dipl Betriebswirt(in), Mag
+de  Meister(in), Techniker(in), Ingenieur(in), Architekt(in), Rechtsanwalt, Rechtsanwältin, Notar(in), Steuerberater(in), Wirtschaftsprüfer(in), Zahnarzt, Zahnärztin, Arzt, Ärztin, Tierarzt, Tierärztin, Apotheker(in), Kaufmann, Kauffrau, Fotograf(in), Friseur(in), Koch, Köchin, Bäcker(in), Kosmetikerin, Trainer(in), Berater(in)
+fr  architecte, ingénieur, avocat(e), notaire, expert comptable, consultant(e), formateur, formatrice, coiffeuse, coiffeur, menuisier, arquitect(o|a), ingenier(o|a), abogad(o|a), consultor(a), economista, architetto, ingegnere, avvocato, geometra, ingenieur, architect, arkitekt, ingeniør, ingenjör, siviløkonom, tømrer, snekker, inżynier, architekt, mérnök, építész, inginer, инженер, архитект, архітектор, inženir, inženjer
+
+[legal forms]
+en  Inc, LLC, L L C, LLP, LP, Ltd, Limited, Corp, Corporation, PLC, Company, Pty, Pte, Pvt, Private Limited, Sdn, Bhd
+de  GmbH, mbH, AG, KG, KGaA, OHG, GbR, UG, eG, SE, e K, e U, e V, Co KG
+fr  SARL, SAS, SASU, EURL, SA, SCI, SNC, S A R L, S A S, S A, SL, S L, S L U, SLU, S A U, SAU, Lda, Ltda, SRL, S r l, Srls, SpA, S p A, BV, B V, NV, N V, VOF, BVBA
+sv  AB, Aktiebolag, AS, ASA, ApS, A S, I S, Oy, Oyj, Sp z o o, spółka z ograniczoną odpowiedzialnością, spółka akcyjna, sro, s r o, a s, kft, zrt, nyrt, bt, d o o, doo, d d, UAB, SIA, OÜ, AŠ, ООД, ЕООД, АД, ЕАД, ООО, ОАО, ЗАО, АО, ТОВ, ПП, ΑΕ, ΕΠΕ, ΙΚΕ
+
+[organisations]
+en  Group, Capital, Ventures, Partners, Holding(s), Labs, Technologies, Foundation, University, Institute, College, School, Schools, Bank, Association, Fund, Investments, Industries, Solutions, Systems, Software, Consulting, Media, Studio(s), Agency, Clinic, Hospital, Center, Centre, Council, Club, Society, Church, Museum, Magazine, Hotel, Restaurant
+en  Pharmacy, Logistics, Properties, Realty, Enterprises, International, Network, Organization, Organisation, Academy, Trust, Union, Federation, company, startup, customer, client
+de  Verlag, Verband, Stiftung, Universität, Institut, Kanzlei, Praxis, Arztpraxis, Agentur, Werke, Gruppe, Genossenschaft, Amtsgericht, Registergericht, Handelskammer, Handwerkskammer
+fr  société, cabinet, agence, studio, spółka, société d'avocats, cliente, client(e), Kunde, Kundin
+
+# ---- Names ------------------------------------------------------------------------------------------------------------------
+
+[before a name]
+en  Mr, Mrs, Ms, Miss, Mx, med, dent, Sir, Dame, Lord, Lady, Rev, Reverend, Father, Hon, Capt, Captain, Col, Colonel, Major, Dr, Drs, DDr, Doctor, Prof, Professor, Professeur, Eng, Engr, Er, CA, Shri, Smt, Datuk, Dato
+de  Herr, Frau, Hr, Fr, Univ, Dipl, Ing, DI, Mag, MMag, BSc, MSc
+fr  M, Mme, Mlle, Monsieur, Madame, Maître, Me, Sr, Sra, Srta, Señor, Señora, Dña, Doña, Lic, Arq, Abog, Exmo, Exma, Eng, Sig, Signor, Signora, Dott, Dottor, Avv, Arch, Rag, Geom, Ir, mevr, mevrouw, dhr, heer, mr
+pl  mgr, inż, pan, pani, Bc, Mgr, MUDr, JUDr, RNDr, PhDr, PharmDr, MVDr, CSc, dipl, ing, dl, dna, ш, д р, др, проф, инж, арх, г н, г жа, гн, гжа, пан, пані, κ, κα, дипл
+
+[behind a title]
+de  rer, nat, med, dent, vet, phil, jur, iur, oec, pol, habil, hc, h c, Kfm, Kffr, Betriebsw, Wirt, Bw, FH, TU, techn, mont, sc, theol, paed, ssa, ra
+
+[behind a name]
+en  PhD, Ph D, DPhil, MBA, EMBA, MD, M D, DO, DDS, DMD, DVM, JD, J D, LLM, LL M, LLB, Esq, CPA, CFA, CFP, FCA, ACA, ACCA, FCCA, CMA, PMP, RN, PE, PEng, CEng, FRICS, MRICS, MSc, M Sc, MS, BSc, B Sc, MA, M A, BA, B A, BS, MPH, MPA, MEng, BEng, Jr, Sr, II, III, IV, OBE, MBE, CBE, FRCS, AIA, SHRM, CISSP, FH, Dipl Ing, Dr, CSc, Ing
+
+[starts no name]
+en  welcome, congratulations, announcing, introducing, featuring, interview, hear, join, thanks, thank, sincerely, regards, hosted, photo, photos, image, portrait, video, episode, article, posted, written, image, sponsor, about, dr, prof
+en  San, Santa, Saint, Los, Las, Fort, Port, Mount, North, South, East, West, Greater, Upper, Lower, Lake
+en  the, our, your, their, his, her, its, a, an, all, more, new, about, for, with, from, by, at, on, to, of, and, or, how, why, what, who, when, where, this, that, these, those, we, you, it, is, are, was, read, see, view, meet, get, dear, hello, hi, no, not, yes, as, if, in, be, my, me, us, so, up, do, please, every, after, before, under, over, both, since, during, while, there, here
+de  im, am, an, auf, aus, bei, für, mit, nach, seit, über, um, von, vom, vor, zu, zum, zur, der, die, das, den, dem, des, ein, eine, einen, und, oder, unser(e)(en)(er), ihr(e)(en), mein(e), sie, wir, ich, alle(s), mehr, neue(r)(s), jetzt, hier, so, wie, was, wer, warum, wo, weitere, sehr, durch, kein(e), sowie, bis
+fr  le, la, les, un, une, du, notre, votre, vos, nos, mon, ma, mes, ce, cette, ces, tous, toutes, plus, pour, sur, avec, sans, dans, chez, el, los, las, unos, unas, nuestr(o|a)(s), tu, su, sus, il, lo, gli, uno, nostr(o|a|i|e), tutti, con, da, os, um, uma, noss(o|a)(s), seu, sua, een, het, ons, onze, uw, voor, met, naar, over, det, en, ett, et, var, vara, vores, vore, din, ditt, till, til, med, och, og, więcej, nasz(a|e), naši, naše, vår, våra, våre
+
+[nobody]
+en  team, about, contact, read, more, view, follow, connect, profile, linkedin, bio, biography, email, e mail, mail, twitter, github, facebook, instagram, youtube, tiktok, podcast, medium, website, site, blog, download, vcard, phone, call, send, full, learn, open, close, share, message, book, schedule, watch, listen, video, show, hide, less, school, academy, high, board, member, members, dad, mom, father, mother, husband, wife
+en  portfolio, resume, press, media, touch, languages, hobbies, facts, joined, home, page, news, menu, search, login, sign, account, cart, shop, store, privacy, policy, terms, conditions, cookie, cookies, settings, services, service, solutions, products, careers, jobs, events, resources, support, help, customers, clients, investors, partners, testimonials, reviews, gallery, locations, location
+en  street, road, avenue, boulevard, suite, floor, building, city, county, states, state, university, hospital, monday, tuesday, wednesday, thursday, friday, saturday, sunday, january, february, march, june, july, august, september, october, november, december, copyright, rights, reserved, company, group, project, projects, work, works, working, office, offices, headquarters
+en  story, history, mission, vision, values, value, quality, safety, health, power, energy, solar, digital, smart, fast, best, top, first, free, premium, original, classic, royal, golden, global, national, international, american, european, business, industry, industries, commercial, residential, repair, repairs, cleaning, design, designs, interior, studio, music, water, fire, food, kitchen, sense, tech, data, cloud
+en  great, better, trusted, award, awards, winning, certified, professional, professionals, expert, experts, leading, lead, today, now, years, year, experience, customer, client, care, family, community, people, women, men, children, kids, world, life, green, blue, red, black, white, trust, fund, foundation, society, council, committee, conference, summit, webinar, report, guide, case, study, studies, series, round, stage, growth
+de  Unternehmen, Firma, Kontakt, Impressum, Datenschutz, Startseite, Leistungen, Produkte, Referenzen, Karriere, Aktuelles, Angebot, Angebote, Anfahrt, Öffnungszeiten, Telefon, Fax, Straße, Hauptstraße, Haftung, Haftungsausschluss, Urheberrecht, Handelsregister, Registergericht, Amtsgericht, Umsatzsteuer, Verantwortlich, Inhalt, Inhalte, Zurück, Weiter, Mitarbeiter, Betrieb, Beratung, Planung, Verkauf, Montag, Freitag
+fr  accueil, entreprise, contactez, mentions, légales, équipe, produits, savoir, suivre, siège, social, adresse, téléphone, rue, avenue, place, inicio, empresa, contacto, equipo, servicios, productos, aviso, calle, chi, siamo, azienda, contatti, servizi, prodotti, via, piazza, contatto, empresa, serviços, produtos, rua, over, bedrijf, diensten, producten, straat, om, kontakta, tjänster, tjenester, produkter, kontakt, usługi, produkty, ulica, o nas, služby, szolgáltatások, termékek, kapcsolat, rólunk, servicii, produse, strada
+ru  услуги, продукты, контакты, новости, компания, компанії, послуги, новини, продукти, контакти, проекти, проекты, адрес, адреса, телефон, улица, вулиця, главная, головна, начало, сайт, ελληνικά, υπηρεσίες, προϊόντα, επικοινωνία, εταιρεία
+
+[also family names]
+en  August, Baker, Bank, Banks, Barber, Best, Black, Blue, Book, Branch, Brand, Brewer, Bright, Butcher, Call, Carpenter, Case, Church, Close, Cloud, Cook, Day, East, England, Farmer, Field, Fields, Flowers, Foreman, France, French, Friday, Friend, Golden, Green, Head, Holland, Home, Ireland, Israel, Jordan, Judge, Kitchen, Koch, Law, Little, Long
+en  Love, March, Mason, May, Meister, More, Noble, North, Page, Place, Plant, Poland, Potter, Power, Powers, Press, Price, Read, Rice, Rich, Royal, Sage, Sales, Smart, Smith, Stone, Story, Street, Strong, Summer, Summers, Tailor, Temple, Trainer, Wales, Waters, Weaver, West, White, Winter, Winters, Wise, Wood, Work, Works, Writer, Young
+
+# ---- Words that tell nothing about what a company does ----------------------------------------------------------------------
+
+[everybody says so]
+en  about, above, access, account, address, after, again, against, always, among, another, approach, around, available, based, because, become, before, being, below, benefit(s), best, better, between, beyond, brand(s), bring, build, building, built, business(es), career(s), center, change, choose, clear, client(s), close, commitment, community, companies, company, complete, connect, contact, content, cookie(s)
+en  create, creative, custom, customer(s), daily, deliver, delivery, design, develop, development, different, digital, discover, dream, drive, during, early, easily, email, enable, enjoy, ensure, every, everyone, everything, excellence, experience, expert(s), expertise, explore, family, faster, field, first, focus, follow, forward, found, founded, founder(s), future, global, great, group, growing, growth, happy, helping, helps
+en  history, hours, ideas, impact, improve, individual, industry, information, innovation, innovative, insights, instagram, integrated, international, journey, large, latest, leader(s), leadership, leading, learn, level, linkedin, little, local, location(s), login, looking, making, manage, management, manager, market, media, meet, member(s), menu, mission, modern, months, national, needs, network, never, offer(s), office(s), online, order, other(s)
+en  other, partner(s), passion, passionate, people, perfect, person, phone, place, platform, please, policy, portfolio, possible, power, privacy, product(s), professional, program, project(s), proud, provide, provider, providing, quality, quick, range, ready, really, research, resources, results, right, search, sector, secure, service(s), share, simple, since, single, skills, small, smart, social, solution(s), solve, something, special, staff, start, started
+en  story, strategic, strategy, strong, success, support, system(s), team(s), technology, terms, their, there, these, thing(s), think, those, three, through, today, together, tools, training, transform, trust, trusted, twitter, under, unique, update, using, value(s), vision, visit, welcome, where, which, while, whole, within, without, worked, working, world, worldwide, would, years, youtube
+de  unser(e|em|en|er), Unternehmen, Kunden, Leistungen, Produkte, Lösungen, Qualität, Partner, Kontakt, Impressum, Datenschutz, mehr, erfahren, alle, notre, votre, clients, produits, solutions, qualité, nuestra, nuestro, clientes, servicios, productos, azienda, clienti, servizi, prodotti
+
+# ---- Four of these on the front page, and not the company's name: the address belongs to somebody else now ----------------
+
+[gambling]
+en  casino, poker, slot, slots, togel, judi, baccarat, roulette, jackpot, blackjack, sportsbook, sports betting, lotto, maxwin, gacor, bandar, taruhan, sabong, free spins, rtp, idn poker, arcade
+
+# ---- Has somebody gone? "Ourcompany" stands for the name of the company --------------------------------------------------------
+
+[dead, before the name]
+en  late, the late, our late, in memoriam, in memory of, in loving memory of, passing of, death of, demise of, loss of, funeral of, funeral for, life of, obituary, obituary for, rip, rest in peace, tribute(s) to, tributes pour in for, mourn(|s|ed|ing), remembering, we remember, remember(s|ed), condolences to the family of
+de  verstorbene(r|n), Nachruf auf, trauern um, trauert um, Trauer um, Gedenken an, Tod von
+fr  feu, décès de, disparition de, hommage à, la mort de, en mémoire de
+es  fallecimiento de, muerte de, en memoria de, homenaje a, falecimento de, morte de, em memória de, scomparsa di, in ricordo di, in memoria di, overlijden van, bortgång, śmierć, zmarł(y|a), zesnuł(y|a), памет на, памяти, смърт на
+
+[dead, behind the name]
+en  died, dies, has died, passed away, passes away, passed peacefully, has passed, sadly passed, is survived by, lost her battle, lost his battle, lost her life, lost his life, loses battle, loses her battle, loses his battle, was killed, dead at, found dead, no longer with us, deceased, breathed her last, breathed his last
+de  verstorben, verstarb, gestorben, ist tot, von uns gegangen, nous a quittés, est décédé(e), est mort(e), décédé(e)
+es  falleció, ha fallecido, fallecido, fallecida, murió, faleceu, morreu, è mort(o|a), è scompars(o|a), è venut(o|a) a mancare, is overleden, overleden, avled, gick bort, har gått bort, døde, gikk bort, er død, kuoli, menehtyi
+pl  zmarł(|a), zemřel(|a), zomrel(|a), elhunyt, a decedat, a încetat din viață, почина, умер(|ла), скончал(ся|ась), помер(|ла), umrl(|a), preminu(o|la), mirė, miris, mirusi, suri, απεβίωσε, vefat etti
+
+[left, before the name]
+en  succeed(s|ed|ing), replac(es|ed|ing), successor to, successor of, takes over from, took over from, taking over from, takes the helm from, takes the helm at Ourcompany from, takes over Ourcompany from, took over Ourcompany from, takes over as CEO from, took over as CEO from, departure of, farewell to, goodbye to, resignation of, retirement of, parts ways with, parted ways with, part ways with, ousts, ousted, fires, fired, sacks, sacked, dismisses, dismissed, removes, bought Ourcompany from, acquired Ourcompany from, outgoing
+de  Nachfolger(in) von, folgt auf, Nachfolge von, Abschied von, Verabschiedung von, succède à, a succédé à, successeur de, remplace, départ de
+es  sucede a, sucedió a, sustituye a, reemplaza a, relevo de, sucesor(a) de, succede a, subentra a, successore di, volgt op, opvolger van, opvolgster van, efterträder, efterträdare till, etterfølger, avløser, efterfølger, afløser, zastąpił(|a), następca, nahradil(|a), наследи, сменил, замінив
+
+[left, behind the name]
+en  step(|s|ped|ping) down, step(|s|ped|ping) aside, step(|s|ped|ping) back from, stand(|s|ing) down, stood down, resign(|s|ed|ing), retire(|s|d), is retiring, will retire, quit(|s), left Ourcompany, leave(|s) Ourcompany, leaving Ourcompany, has left Ourcompany, depart(|s|ed) Ourcompany, exit(|s|ed) Ourcompany, left the company, leaves the company, leaving the company, leave the company, left the business, left the firm, left us
+en  moved on, parted ways, have parted ways, was replaced, was succeeded by, is succeeded by, succeeded by, was ousted, ousted, was fired, was sacked, was dismissed, led Ourcompany until, ran Ourcompany until, headed Ourcompany until, was removed, was suspended, was let go, is no longer, no longer with, no longer works, no longer runs, no longer leads, hand(|s|ed|ing) over, sold Ourcompany, sold the company, sold the business, sold it to, sold his company, sold her company
+en  now retired, retired in, has retired, in retirement, on maternity leave, on parental leave, on medical leave, on sick leave, on leave, takes leave, has been charged, was charged, was arrested, former CEO of Ourcompany, former founder, former managing director, former owner, formerly CEO, ex CEO, previously CEO, 's successor, successor as, stepped down as, has stepped down, to step down, set to leave, will be followed by
+de  ausgeschieden, scheidet aus, hat Ourcompany verlassen, hat das Unternehmen verlassen, verlässt das Unternehmen, verlässt Ourcompany, in den Ruhestand, im Ruhestand, zurückgetreten, tritt zurück, abberufen, übergab an, hat übergeben, übergibt, wurde verabschiedet, in Rente, in Elternzeit
+fr  a quitté, quitte ses fonctions, quitte Ourcompany, quitte l'entreprise, prend sa retraite, a pris sa retraite, parti(e) à la retraite, démissionn(e|é), a démissionné, a cédé, passe la main, passé la main
+es  dejó Ourcompany, deja Ourcompany, dejó la empresa, deja la empresa, deja el cargo, dejó el cargo, se jubila, se jubiló, dimitió, dimite, renunció, ha dejado, deixou, deixa a empresa, reformou se, aposentou se, lascia, ha lasciato, si è dimess(o|a), in pensione, si dimette
+nl  heeft Ourcompany verlaten, verlaat Ourcompany, vertrekt, met pensioen, treedt terug, neemt afscheid, lämnar, har lämnat, går i pension, avgår, slutar, slutter, går av, har sluttet, fratræder, fratræde(r|n), pensjonert, jää eläkkeelle, eroaa
+pl  odszedł, odeszła, odchodzi, zrezygnował(|a), ustąpił(|a), na emeryturze, odstoupil(|a), odešel, odešla, odišiel, odišla, távozott, nyugdíjba, lemondott, a demisionat, s-a retras, напусна, напуска, покинул(|а), ушел в отставку, звільнився, пішов у відставку
+
+# ---- Headings: whose people stand under them ---------------------------------------------------------------------------------
+
+[people of others]
+en  investor(s), backer(s), backed by, adviser(s), advisor(s), advisory, mentor(s), customer(s), client(s), testimonial(s), review(s), speaker(s), ambassador(s), alumni, loved by, trusted by, used by, chosen by, supported by, portfolio, success stories, customer stories, case study, case studies, wall of love, our members, featured members, meet the members, our guests, guest(s), cohort(s), judges, jury, panel, panelists, sponsors, featured in, as seen in, press contact(s), media contact(s), author(s), contributor(s), they say
+de  Investoren, Beirat, Mentoren, Kunden, Kundenstimmen, unsere Kunden, das sagen unsere Kunden, Kundenmeinungen, Bewertungen, Rezensionen, Referenzen, Erfolgsgeschichten, Autor(en), Pressekontakt, Ansprechpartner Presse, Botschafter
+fr  investisseurs, clients, témoignages, avis, avis clients, ils nous font confiance, ils parlent de nous, auteur(s), inversores, clientes, testimonios, opiniones, reseñas, casos de éxito, autores, investitori, clienti, testimonianze, recensioni, dicono di noi, autori, depoimentos, avaliações
+nl  klanten, ervaringen, beoordelingen, klantverhalen, kunder, kundcase, kundene sier, omdömen, kundomtaler, anmeldelser, asiakkaat, referenssit, klienci, opinie, opinie klientów, zaufali nam, zákazníci, reference, klienti, ohlasy, ügyfeleink, vélemények, referenciák, clienți, testimoniale, recenzii
+bg  клиенти, отзиви, отзывы, клиенты, відгуки, клієнти, наши клиенты, наші клієнти, klienti, atsauksmes, klientai, atsiliepimai, kliendid, stranke, mnenja, klijenti, recenzije, iskustva, πελάτες, κριτικές, μαρτυρίες, müşteriler, yorumlar, referanslar, לקוחות, ממליצים, המלצות, العملاء, آراء العملاء, お客様の声, 客户, 고객, testimoni, khách hàng
+
+[never ours]
+en  loved by, trusted by, used by, backed by, chosen by, portfolio, wall of love, judges, jury, featured in, as seen in, we work with, we back, we fund, we serve, founders we back, founders we have backed, founders we support, teams we support, companies we back, people we work with
+
+[partners in a heading]
+en  partner(s), our partners, business partners, partnerships, Kooperationspartner, partenaires, socios, partners comerciales, parceiros, partnerzy, partneři, partneri, partnerek, parteneri, партньори, партнеры, партнери, συνεργάτες, community, network
+
+[our own people]
+en  portfolio manager(s), team(s), people, leadership, leaders, founder(s), management, staff, crew, who we are, employees, colleagues, executives, directors, managing partners
+de  Vorstand, Geschäftsführung, Geschäftsleitung, Ansprechpartner, Mitarbeiter(innen), Mitarbeitende, Köpfe
+fr  équipe, direction, dirigeants, fondateurs, equipo, dirección, squadra, direzione, equipa, equipe, medewerkers, ons team, directie, ledning, medarbetare, ansatte, medarbejdere, ledelse, henkilöstö, zespół, zarząd, tým, vedení, tím, csapat, munkatársak, vezetőség, echipa, conducere, екип, ръководство, команда, руководство, керівництво, ekipa, tim, uprava, komanda, vadovybė, vadība, meeskond, ομάδα, ekibimiz, yönetim, צוות, הנהלה, فريق, 役員, 团队, 임원
+
+[people who have gone]
+en  in memoriam, in memory of, in loving memory, remembering, our late, emeritus, emeriti, former team, former leadership, former leaders, former member(s), former people, former staff, former employees, former colleagues, former board, former director(s), former partner(s), former president(s), former chair(s), former CEO(s), past team, past leadership, past member(s), past president(s), past chair(s), past director(s), past CEO(s), hall of fame
+de  ehemalige, ehemalige Mitarbeiter, Nachruf, wir trauern, wir gedenken, anciens, ancienne équipe, en mémoire, hommage, in memoria, en memoria, antiguos
+
+# ---- Pages of a website -----------------------------------------------------------------------------------------------------
+
+[page team]
+en  team, teams, our team, meet the team, meet our team, leadership, leadership team, our leadership, management, management team, executive team, leaders, our leaders, founders, our founders, meet the founders, our founder, the founder, people, our people, staff, crew, who is who, board and management, executives, key people
+en  directors, our directors, board of directors, message from the CEO, CEO message, CEO's message, a message from our CEO, message from the managing director, managing director's message, MD's message, message from the chairman, chairman's message, director's message, founder's message, from the CEO's desk
+de  Team, unser Team, Ansprechpartner, Mitarbeiter(innen), Mitarbeitende, Menschen, Köpfe, Führungsteam, Vorstand, Geschäftsführung, Geschäftsleitung, das Team, Team und Kontakt
+fr  équipe, notre équipe, l'équipe, une équipe, direction, dirigeants, equipo, nuestro equipo, el equipo, quien es quien, directiva, equipo directivo, squadra, la nostra squadra, il nostro team, il team, direzione, organigramma, equipa, a equipa, equipe, nosso time, nossa equipe
+nl  medewerkers, onze mensen, directie, ons team, het team, wie is wie, medarbetare, ledning, ledningsgrupp, ansatte, våre ansatte, ledelse, medarbejdere, personale, henkilöstö, henkilökunta, johto, yhteyshenkilöt
+pl  zespół, nasz zespół, zarząd, kadra, tým, náš tým, vedení, vedenie, náš tím, csapat, csapatunk, munkatársaink, vezetőség, echipa, echipa noastră, conducere, ekip, екип, нашият екип, ръководство, мениджмънт, управление, команда, наша команда, руководство, керівництво, tim, naš tim, uprava, ekipa, naša ekipa, vodstvo, komanda, mūsų komanda, vadovybė, vadība, meeskond, juhtkond, ομάδα, η ομάδα μας, διοίκηση, ekibimiz, yönetim, הצוות, צוות, הצוות שלנו, הנהלה, הנהלת החברה, فريق العمل, فريقنا, 役員紹介, 役員, 役員一覧, 代表挨拶, 社長挨拶, ごあいさつ, 代表メッセージ, トップメッセージ, 董事长致辞, 总经理致辞, 管理层, 인사말, CEO 인사말, 대표 인사말, 团队, 管理团队, 團隊, 경영진, tim kami, đội ngũ
+
+[page order]
+hr  osnovni podaci, podaci o tvrtki, opći podaci, podatki o podjetju, základní údaje, date firma, datos de la empresa, dati aziendali, bedrijfsgegevens, firmaopplysninger, firmenname und anschrift, daten und fakten, zahlen und fakten
+en  organisation, organization, organisational structure, organizational structure, organisation chart, organizational chart, structure, governance, corporate governance, management board, executive board, executive committee, executive management, senior management, senior leadership, board, the board, board of management, investor relations, our management, administration, head office, headquarters, offices, office, corporate, corporate information, company information, company details, company data, leadership and governance, key management, ownership
+de  Organisation, Organigramm, Organe, Gremien, Verwaltungsrat, Unternehmensführung, Unternehmensleitung, Leitung, Inhaber, Struktur, Verwaltung, Zentrale, Firmenleitung, Partner und Team
+fr  gouvernance, organisation, organigramme, comité de direction, comité exécutif, conseil d'administration, le dirigeant, les dirigeants, les fondateurs, le fondateur, la direction, équipe dirigeante, administración, organización, estructura, consejo de administración, comité de dirección, gobierno corporativo, gobernanza, organigrama, equipo humano, la dirección, organizzazione, organi societari, cariche sociali, consiglio di amministrazione, governo societario, il titolare, amministrazione, società, governança, administração, organização, estrutura, diretoria, corpo clínico
+nl  organisatie, raad van bestuur, bestuur, directie en management, organisation, företagsledning, koncernledning, bolagsstyrning, ledning och styrelse, styrelse, styrelse och ledning, huvudkontor, administration, konsernledelse, ledelse og styre, organisasjon, organisasjonen, styret, administrasjon, administrasjonen, koncernledelse, direktion, bestyrelse, direktion og bestyrelse, organisationen, hallinto, johtoryhmä, organisaatio, toimisto
+pl  władze, władze spółki, zarząd i rada nadzorcza, organy spółki, struktura, struktura organizacyjna, dyrekcja, představenstvo, organizační struktura, management společnosti, orgány společnosti, vezetés, szervezet, conducerea, organizare, structura, структура, органи на управление, управителен съвет, контакти администрация, правление, uprava i nadzorni odbor, organi društva, valdyba, struktūra, administracija, valde, administrācija, juhatus, διοίκηση, διοικητικό συμβούλιο, yönetim kurulu, 組織図, 组织架构, 조직도, struktur organisasi
+
+[page signed]
+en  modern slavery, modern slavery statement, modern slavery policy, modern slavery act, anti slavery statement, sustainability, sustainability policy, quality policy, environmental policy, health and safety policy, integrated policy, company policy, code of conduct, ethics, CSR, corporate social responsibility, social responsibility, ESG, certificates, certifications, gender pay gap, transparency act, annual report, investors, about our CEO
+de  Qualitätspolitik, Umweltpolitik, Unternehmenspolitik, Verhaltenskodex, Nachhaltigkeit, Zertifikate, politique qualité, politique RSE, RSE, engagements, política de calidad, política integrada, política de calidad y medio ambiente, código ético, sostenibilidad, política da qualidade, sustentabilidade, politica della qualità, politica per la qualità, codice etico, sostenibilità, MVO, duurzaamheid, kwaliteitsbeleid
+nl  hållbarhet, bæredygtighed, bærekraft, åpenhetsloven, redegjørelse åpenhetsloven, vastuullisuus, polityka jakości, polityka środowiskowa, polityka zintegrowanego systemu zarządzania, politika kvality, politika jakosti, politika kvalitete, minőségpolitika, politica de calitate, сертификати, политика за качество, политика качества, kokybės politika, kvalitātes politika, πολιτική ποιότητας, kalite politikası
+
+[page about]
+en  about, about us, about the company, who we are, our story, story, company, our company, history, our history, company profile, the company, overview
+de  über uns, über mich, Unternehmen, das Unternehmen, wir, wir über uns, Firma, die Firma, Firmenprofil, Geschichte, das sind wir, wer wir sind, Philosophie
+fr  à propos, à propos de nous, qui sommes nous, notre histoire, l'entreprise, entreprise, société, la société, nosotros, sobre nosotros, quiénes somos, la empresa, empresa, conócenos, historia, sobre, sobre nós, quem somos, a empresa, chi siamo, azienda, l'azienda, la nostra storia, l'agenzia, lo studio
+nl  over ons, over, wie zijn wij, wie we zijn, om oss, om, om os, om företaget, om foretaget, virksomheden, bedriften, meistä, yritys, tietoa meistä
+pl  o nas, o firmie, firma, o mnie, o nás, o společnosti, o spoločnosti, profil společnosti, rólunk, bemutatkozás, cégünk, cégismertető, despre noi, despre, compania, за нас, за фирмата, о нас, о компании, про нас, про компанію, о nama, o nama, o podjetju, o tvrtki, apie mus, apie įmonę, par mums, par uzņēmumu, meist, ettevõttest, σχετικά με εμάς, η εταιρεία, εταιρεία, ποιοι είμαστε, hakkımızda, kurumsal, biz kimiz, firma hakkında, şirketimiz, אודות, אודות החברה, אודותינו, על החברה, מי אנחנו, עלינו, من نحن, عن الشركة, 会社概要, 企業情報, 会社情報, 会社案内, 关于我们, 公司简介, 公司介绍, 關於我們, 회사소개, tentang kami, về chúng tôi, giới thiệu, เกี่ยวกับเรา
+
+[page law]
+de  Impressum, Imprint, Anbieterkennzeichnung, legal notice, site notice, Impressum und Datenschutz, Impressum Datenschutz, Impressum und Rechtliches, Impressum AGB, Kontakt und Impressum, Impressum und Kontakt
+fr  mentions légales, mention légale, infos légales, informations légales, aviso legal, nota legal, información legal, note legali, informazioni legali, informação legal, avisos legais, colofon
+pl  impresszum, dane firmy, impresum, pravno obvestilo, правна информация, 特定商取引法に基づく表記, 特定商取引法
+
+[page contact]
+en  contact, contact us, contacts, get in touch, reach us, contact details
+de  Kontakt, Kontakte, Kontaktieren Sie uns, contactez nous, nous contacter, contacto, contáctanos, contáctenos, contatti, contattaci, contato, contacte nos, contactos, fale conosco, neem contact op, kontakta oss, kontakt oss, kontakt os, yhteystiedot, ota yhteyttä
+pl  kontakty, kontaktujte nás, kapcsolat, elérhetőség, elérhetőségek, contactează ne, контакти, контакты, свържете се с нас, связаться с нами, зв'язатися з нами, kontaktai, kontakti, saziņa, επικοινωνία, iletişim, bize ulaşın, צור קשר, צרו קשר, اتصل بنا, تواصل معنا, お問い合わせ, 联系我们, 聯絡我們, 연락처, hubungi kami, liên hệ
+
+[page news]
+en  news, newsroom, press, press releases, press release, media, blog, article, articles, insights, stories, updates, announcements, latest news
+de  Aktuelles, Presse, Neuigkeiten, Nachrichten, News und Presse, actualités, actualité, presse, noticias, prensa, novedades, notizie, stampa, notícias, nieuws, pers, nyheter, nyheder, presserom, aktualności, uutiset, aktuality, novinky, hírek, știri, noutăți, новини, новости, пресса, novice, novosti, vijesti, naujienos, jaunumi, uudised, νέα, haberler, חדשות, أخبار, お知らせ, ニュース, 新闻, 新聞, 뉴스, berita, tin tức
+
+[sounds like the boss]
+en  CEO, founder, founders, chief executive, managing director, director, appoint(s)(ed), names, joins, welcome(s), new head, raises, funding, invests, investment, acquires, interview, announces, launches, opens, owner, president, anniversary
+de  Geschäftsführer, Geschäftsführung, Gründer, Inhaber, Jubiläum, Nachfolge, Vorstand, fondateur, directeur, dirigeant, nommé, nomme, director, fundador, gerente, titolare, fondatore, eigenaar, directeur, VD, daglig leder, ny, prezes, jednatel, ředitel, ügyvezető, director, управител, директор, засновник, основатель

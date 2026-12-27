@@ -1,0 +1,2 @@
+# People who asked not to be named (see PRIVACY.md). One line is one person at one company, as a fingerprint and never as a name.
+# removed.py says how a line is made: python -c "from whorunsit.removed import fingerprint; print(fingerprint('Ann Lee', 'acme.com'))"
