@@ -27,7 +27,7 @@ class _Plain(dict[str, str]):
 _PLAIN = _Plain({"ß": "ss", "ẞ": "ss", "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe", "ø": "o", "Ø": "o", "đ": "d", "Đ": "d", "ł": "l",
                  "Ł": "l", "ı": "i", "þ": "th", "Þ": "th", "ð": "d", "Ð": "d", "’": "'", "‘": "'", "´": "'", "`": "'", "–": "-", "—": "-",
                  "‐": "-", "‑": "-", "−": "-", " ": " "})
-_TWO_LETTERS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "ae", "Ö": "oe", "Ü": "ue", "å": "aa", "ø": "oe", "Å": "aa", "Ø": "oe"})
+TWO_LETTERS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "ae", "Ö": "oe", "Ü": "ue", "å": "aa", "ø": "oe", "Å": "aa", "Ø": "oe"})
 
 
 def fold(text: str) -> str:
@@ -82,7 +82,7 @@ def phrases(*kinds: str) -> dict[str, list[tuple[tuple[str, ...], str, str]]]:
         for about, listed in _table()[kind].items():
             for phrase in listed:
                 for spelled in _spelled(phrase):
-                    for way in (spelled, spelled.translate(_TWO_LETTERS)):
+                    for way in (spelled, spelled.translate(TWO_LETTERS)):
                         seen.setdefault(tuple(WORD.findall(fold(way))), (kind, about))
     first: dict[str, list[tuple[tuple[str, ...], str, str]]] = {}
     for words in sorted(seen, key=len, reverse=True):

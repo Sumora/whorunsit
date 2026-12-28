@@ -7,11 +7,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Iterator
 from functools import lru_cache
 from importlib import resources
 
 from .titles import OF_A_PART, RUNS
-from .words import WORD, find, fold, listed
+from .words import TWO_LETTERS, WORD, find, fold, fold_with_places, listed
 
 _JOBS = (*RUNS, "chairs", *OF_A_PART, "helps", "former", "deputy", "interim")
 _NOT_A_NAME = (*_JOBS, "nobody", "organisations", "legal forms", "fields", "other fields", "parts", "lands", "beside a job", "by law",
@@ -27,7 +28,10 @@ _SHORT_FOR = dict(pair.split() for pair in (
     "bob robert", "bobby robert", "bill william", "billy william", "dick richard", "ted edward", "ned edward", "peggy margaret", "jack john",
     "liz elizabeth", "beth elizabeth", "betty elizabeth", "tony anthony", "harry henry", "hank henry", "tina christina", "drew andrew",
     "becky rebecca", "kate catherine", "katie catherine", "katherine catherine", "sasha alexander", "bert albert", "pepe jose", "paco francisco",
-    "sepp josef", "hans johannes"))
+    "sepp josef", "hans johannes", "joe joseph", "tom thomas", "mike michael", "jim james", "dave david", "steve stephen", "steven stephen", "nick nicholas",
+    "rick richard", "andy andrew", "pete peter", "ed edward", "phil philip", "jenny jennifer", "larry lawrence", "ann annabel", "alex alexander", "max maximilian",
+    "chris christopher", "dan daniel", "sam samuel", "ben benjamin", "matt matthew", "tim timothy", "jon jonathan", "rob robert", "will william", "greg gregory",
+    "ken kenneth", "fred frederick", "nate nathan", "josh joshua", "don donald", "ron ronald", "vic victor", "joey joseph", "charlie charles", "jeff jeffrey"))
 
 
 @lru_cache(maxsize=1)
@@ -61,6 +65,8 @@ def clean(text: str) -> str:
         titled = bool(words.pop(0))
     while len(words) > 2 and _is_title(words[-1], "behind a name"):
         words.pop()
+    if len(words) > 3 and words[:len(words) // 2] == words[len(words) // 2:]:
+        del words[len(words) // 2:]                 # once under the picture, and once beside it
     if len(words) == 1 and _EASTERN.fullmatch(words[0]):
         return "" if find(words[0], *_NOT_A_NAME) else words[0]
     small = [fold(word) for word in words if word[0].islower()]
@@ -115,7 +121,67 @@ def written(name: str) -> re.Pattern[str]:
     if len(words) < 2:
         return re.compile(rf"\b{words[0]}\b" if words else r"(?!)")
     first, last = words[0], words[-1]
-    return re.compile(rf"\b{first}\b(?:[ .\"'(-]{{1,3}}[^\W\d_]+[.\"')]{{0,2}}){{0,3}}[ .-]{{1,2}}{last}\b|\b{last}, {first}\b")
+    return re.compile(rf"\b{first}\b(?:[ .\"'(-]{{1,3}}[^\W\d_]+[.\"')]{{0,2}}){{0,5}}?[ .'-]{{1,2}}{last}\b|\b{last}, {first}\b")
+
+
+def as_written(name: str, line: str) -> str:
+    """The name in the letters of the page: `Jörg H. Müller` for "Jorg Muller", and `Ann Lee` where it says "Ann and Bo Lee". "" when it does not stand in this line: one word more
+    between its first and its last one is a middle name, but "Ann Cole, CEO, Bo Lee" and "Ann Cole Bo Lee" hold no Ann Lee."""
+    plain, places = fold_with_places(line)
+    mine = WORD.findall(fold(name))
+    for there in _all(written(name), plain):
+        if len(mine) > 1 and there.group() == f"{mine[-1]}, {mine[0]}" and _is_two(line, places[there.start()], places[there.end() - 1] + 1, mine):
+            continue
+        more = [word for word in WORD.findall(there.group()) if word not in mine and len(word) > 1 and word not in _PARTICLES]
+        own = line[places[there.start()]:places[there.end() - 1] + 1]
+        if len(more) == 1 and _is_first_name(more[0]) and re.search(rf" [eyi] {re.escape(more[0])}\b", there.group()):
+            continue                            # "Mario e Anna Rossi" are two
+        if not more or len(more) == 1 and clean(own):
+            return own
+    couple = _couple(tuple(mine)).search(plain) if len(mine) > 1 else None
+    if couple and (_is_first_name(couple[2]) or _is_first_name(mine[0]) and line[places[couple.start(2)]].isupper()):
+        return " ".join(line[places[couple.start(at)]:places[couple.end(at) - 1] + 1] for at in (1, 3))
+    return ""
+
+
+@lru_cache(maxsize=512)
+def _couple(mine: tuple[str, ...]) -> re.Pattern[str]:
+    """"Ann and Bo Lee", "Jan en Anna de Vries", "Dr. Ann and Dr. Bo Lee", "Ann and Bo Lee-Ray": the first name, the other first name, and the family name of both."""
+    family = "|".join(sorted(map(re.escape, {*mine[1:-1], *_PARTICLES}), key=len, reverse=True))
+    return re.compile(rf"\b({re.escape(mine[0])})(?: [^\W\d_]+\.?)? \(?(?:and|&|\+|und|u\.|et|y|e|og|och|en|i|a) (?:(?:dr|prof|mr|mrs|ms)\.? )*([^\W\d_]+)\)?(?: [^\W\d_]+\.?)?? ((?:(?:{family})\.?[ -])*{re.escape(mine[-1])})\b")
+
+
+def whole(own: str, line: str, others: Iterable[str] = ()) -> str:
+    """The longer name of which this one is the beginning: `Juan Carlos López` for "Juan Carlos", where nothing else stands between two signs of this line. What follows a family name is
+    a town, a degree or the text of a picture ("Ann Lee Headshot"), so it goes on only over a hyphen or behind first names. `others`: lines beside it, where the name may stand alone."""
+    if any(clean(other) == own for other in others):
+        return own
+    for piece in re.split(r"[,|(:;/•·]|\s[-–—]\s", line):
+        name = clean(piece)
+        if own in piece and name.startswith(own) and _GOES_ON.fullmatch(name, len(own)):
+            more = name[len(own):].split()
+            if name[len(own)] == "-" or all(map(_is_first_name, own.split())) and not (len(more) > 1 and _is_first_name(more[0])) and (own.isupper() or not any(map(str.isupper, more))):
+                return name
+    return own
+
+
+_GOES_ON = re.compile(r"(?:(?: |-)[^\W\d_][^\W\d_'’]+){1,2}")           # not "Ann Lee.png", nor "Ann Lee--3.jpg"
+
+
+def _all(way: re.Pattern[str], plain: str) -> Iterator[re.Match[str]]:
+    """Every place, also one that begins within another: "his father, Frank Lee, Ann Lee founded" holds "lee, ann" and "ann lee"."""
+    there = way.search(plain)
+    while there:
+        yield there
+        there = way.search(plain, there.start() + 1)
+
+
+def _is_two(line: str, start: int, end: int, mine: list[str]) -> bool:
+    """"Ann Lee, Bo Cole" holds no "Lee, Bo": a name is still running before the comma, or behind it."""
+    before, behind = re.search(r"([^\W\d_][\w'’.-]*) $", line[max(0, start - 60):start]), re.match(r" ([^\W\d_][\w'’.-]*)", line[end:end + 60])
+    if not before or fold(before[1]) in mine or find(fold(before[1]), *_JOBS, "by law", "beside a job") or _is_title(before[1], "before a name"):
+        return False
+    return _is_first_name(before[1]) or before[1][0].isupper() and behind is not None and behind[1][0].isupper() and fold(behind[1]) not in mine
 
 
 def same(one: str, other: str) -> bool:
@@ -128,6 +194,29 @@ def same(one: str, other: str) -> bool:
         return True
     first, second = _SHORT_FOR.get(mine[0], mine[0]), _SHORT_FOR.get(theirs[0], theirs[0])
     return mine[-1] == theirs[-1] and first[0] == second[0] and (len(mine[-1]) > 2 or first == second)
+
+
+def surely_same(one: str, other: str) -> bool:
+    """The same, where it shall make us sure of somebody. In a family firm brother, sister and father share the last name and often the first letter, so the first
+    names have to agree: Ann and Annabel do, Bob and Robert, but not Ann and Anders, nor Paul and Paula."""
+    mine, theirs = _plain_words(one), _plain_words(other)
+    if not same(one, other):
+        return False
+    if len(mine[0]) > 1 and len(theirs[0]) > 1 and (set(mine) <= set(theirs) or set(theirs) <= set(mine)):
+        return True
+    first, second = (_plain_words(_SHORT_FOR.get(word, word))[0] for word in (WORD.findall(fold(name))[0] for name in (one, other)))
+    return first == second and len(first) > 1
+
+
+def one_person(one: str, other: str) -> bool:
+    """The same, among the people of one company, which may be a family's: Paul Lee and P. Lee, but not Paul and Peter Lee."""
+    return surely_same(one, other) or same(one, other) and any(len(_plain_words(name)[0]) == 1 for name in (one, other))
+
+
+def spellings(name: str) -> list[tuple[str, str]]:
+    """First and last name as an address on the web may write them: `jorg muller`, `joerg mueller`."""
+    ways = [WORD.findall(fold(name)), WORD.findall(fold(name.translate(TWO_LETTERS)))]
+    return list(dict.fromkeys((words[0], words[-1]) for words in ways if len(words) > 1 and len(words[0]) > 1 and len(words[-1]) > 1))
 
 
 def _plain_words(name: str) -> list[str]:

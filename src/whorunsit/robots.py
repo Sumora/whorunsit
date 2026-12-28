@@ -12,17 +12,18 @@ class Rules:
     """The lines under the robot's own name, or else the ones under the star. No lines: everything is allowed."""
 
     def __init__(self, text: str = "", robot: str = "*") -> None:
-        said: dict[str, list[tuple[str, str]]] = {}
-        names: list[str] = []           # whom the next lines are for
+        said: dict[str, list[tuple[str, str]]] = {}         # only for us and for the star: a file may name thousands of others
+        names: set[str] = set()         # which of the two the next lines are for
         complete = False                # these lines have begun: another name starts a new list
         for line in text.splitlines():
             key, _, value = line.partition("#")[0].partition(":")
             key, value = key.strip().lower(), value.strip()
             if key == "user-agent":
                 name = re.match(r"\*|[a-z_-]+", value.lower())      # "Whorunsit/0.1" is whorunsit
-                names = [*([] if complete else names), name.group() if name else ""]
+                names = (set() if complete else names) | {name.group() if name else ""} & {robot, "*"}
                 complete = False
-                said.setdefault(names[-1], [])
+                for one in names:
+                    said.setdefault(one, [])
             elif key in ("allow", "disallow", "crawl-delay"):
                 complete = True
                 for one in names:

@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
+from itertools import islice
 
 from . import names, titles
 from .words import WORD, find, fold
 
+MOST_MENTIONS = 300             # of one person on one page: whoever stands there more often is no person but a trap
 _BEFORE = ("dead, before the name", "left, before the name")
 _BEHIND = ("dead, behind the name", "left, behind the name")
 _FORMER = re.compile(r"\b(?:former|formerly|ex|erstwhile|ehemalige[rn]?|fruhere[rn]?|ancien(?:ne)?|antigu[oa]|voormalige?|tidigare|tidligere|byl[ya]|byvaly|byvala)[\s-]+([^,.;|]{0,60})$")
@@ -25,6 +27,10 @@ _TO_COME_HERE = re.compile(r"\b(?:to|and) (?:start|found|build|launch|join|creat
                           r"\band (?:founded|started|built|launched|joined)\b")
 _THEIR_POST = re.compile(r"[^.;,]{0,30}\bourcompany\b|(?:(?:the|our|its|her|his|their|day|active|all)\b[\s-]*){0,2}(?:to-day|company|business|firm|role|post|position|job|helm|board(?! of (?!ourcompany))|duties|"
                          r"management|leadership|executive|operations|ceo|chief|managing|president|office|work\w*|service|this|end|start|age|close)\b|\d")
+#: "She is", and whatever stands between that and the job. A verb of the past is none of them.
+_IS = re.compile(r"\b(?:is|has been|serves as|acts as|leads|runs|heads|ist|est|es|jest|ar|er|je)\b([^.;|()]{0,40}?)$")
+_IS_NOW = re.compile(r"(?:\W|(?:now|today|still|also|both|our|the|its|again|since \d{4}|currently|group|founder|owner|chair\w*|co-?founder|president|and|an?|heute|unsere?|la|le|el|der|die)\b)*")
+_CLAUSE = re.compile(r"[.;|]|, | and | & | und | et | y ")
 _SENTENCE = re.compile(r"(?<=[^\W\d_]{2}[.!?])\s+(?=[^\W\da-z_])|(?<=[)\"”\d][.!?])\s+(?=[^\W\da-z_])")
 _SHE = r"(?:she|he|they|sie|er|elle|il|ella|el|lei|lui|(?:mr|ms|mrs|dr|frau|herr)\.? {last}|{last}|{first})\b"
 
@@ -39,28 +45,33 @@ def has_gone(name: str, pages: Iterable[Sequence[str]], ours: Sequence[str]) -> 
     company = re.compile("|".join(rf"(?<![\w-]){re.escape(one)}(?![\w-])" for one in sorted(ours, key=len, reverse=True) if len(one) > 1) or r"(?!)", re.I)
     again = re.compile(_SHE.format(first=re.escape(first), last=re.escape(last)))
     for lines in pages:
+        left = MOST_MENTIONS
         for at, line in enumerate(lines):
-            if last in fold(line) and first in fold(line):
+            if left > 0 and last in fold(line) and first in fold(line):
                 under = lines[at + 1] if at + 1 < len(lines) and len(line) <= 60 and len(lines[at + 1]) <= 90 else ""
+                left -= max(1, min(left, line.count(name.split()[-1])))
                 if _says_so(company.sub("Ourcompany", line), company.sub("Ourcompany", under), called, again, ours):
                     return True
     return False
 
 
 def _says_so(line: str, under: str, called: re.Pattern[str], again: re.Pattern[str], ours: Sequence[str]) -> bool:
-    sentences = _SENTENCE.split(line)
+    sentences, left = _SENTENCE.split(line), MOST_MENTIONS
     for at, sentence in enumerate(sentences):
         plain = fold(sentence)
-        for mention in called.finditer(plain):
+        for mention in islice(called.finditer(plain), left):
+            left -= 1
             before, behind = plain[max(0, mention.start() - 200):mention.start()], plain[mention.end():mention.end() + 200]
-            if _before(before, behind) or _behind(sentence if len(sentence) == len(plain) else plain, plain, mention.end()):
-                return True
+            about = [(sentence if len(sentence) == len(plain) else plain, plain, mention.end())]        # this sentence, and those that go on about them
             for after in sentences[at + 1:at + 3]:
                 follows = again.match(fold(after))
                 if not follows:
                     break
-                if _behind(after, fold(after), follows.end()):
-                    return True
+                about.append((after, fold(after), follows.end()))
+            if _before(before, behind) or any(_behind(*one) for one in about):
+                return True
+            if any(_is_past(*one) for one in about) and not any(_is_chief_today(*one, ours) for one in about):
+                return True
             if under and not behind.strip(" ,.") and titles.posts(under.replace("Ourcompany", ours[0] if ours else "")) == [] and _is_over(fold(under)):
                 return True                 # a card: "Ann Lee", and under it "Former CEO"
     return False
@@ -89,6 +100,18 @@ def _only_links(between: str) -> bool:
     return all(word in ("ourcompany", "dear", "beloved", "longtime", "friend", "s") for word in WORD.findall(between))
 
 
+def _is_chief_today(sentence: str, plain: str, start: int, ours: Sequence[str]) -> bool:
+    """"Ann Lee is President and CEO of Acme": then "a partner from 2011 to 2015" is only what she was before. But not "is CEO of Acme (2012-2019)" nor "is now CEO of Globex"."""
+    sentence, behind = (sentence if len(sentence) == len(plain) else plain)[start:start + 300], plain[start:start + 300]
+    for hit in find(behind, "runs", "managing", "presides"):
+        now, ends = _IS.search(behind[:hit.start]), hit.start + len(_CLAUSE.split(behind[hit.start:])[0])
+        whole = re.split(r"[.;|]", sentence[hit.start:])[0]
+        if (now and not names.names_in(sentence[:now.start()]) and _IS_NOW.fullmatch(now[1]) and not titles.passed(behind[hit.start:ends + 25])
+                and any(post.whole for post in titles.posts(sentence[hit.start:ends], [*ours, "Ourcompany"])) and titles.leads(whole, [*ours, "Ourcompany"])):
+            return True
+    return False
+
+
 def _behind(sentence: str, plain: str, start: int) -> bool:
     """"Ann Lee, who built Acme, has retired", but not "Ann Lee says that her brother has left Globex"."""
     behind = plain[start:start + 220]
@@ -102,8 +125,28 @@ def _behind(sentence: str, plain: str, start: int) -> bool:
             continue
         if hit.kind == _BEHIND[0] or not _another(rest):
             return True
+    return False
+
+
+_WAS = re.compile(r"\b(?:war|was|etait|fue|era|foi|var|byl[ay]?)\b[^.;|]{0,30}$")
+
+
+def _is_past(sentence: str, plain: str, start: int) -> bool:
+    """A post they had here has ended: "CEO, 2012-2019"."""
+    behind = plain[start:start + 220]
     for begin, end in titles.passed(behind):
-        clause = re.split(r"[(|;]|, (?=who|which|and)", behind[:begin])[-1]
+        if _WAS.search(behind[:begin]) and not names.names_in(sentence[start:start + end]):
+            job = re.split(r"[.;|(]", behind[end:end + 90])[0]           # "war von 2012 bis 2019 Geschäftsführerin", with the job behind the years. The whole clause: "... und Gesellschafterin der Globex GmbH" is no farewell to us
+            first = next(iter(find(job, *titles.RUNS)), None)
+            rest = job[first.end:] if first and first.start <= 12 else "none"
+            for hit in reversed(find(rest, *titles.RUNS, "and")):
+                rest = f"{rest[:hit.start]} {rest[hit.end:]}"
+            if re.fullmatch(r"\W*(?:(?:der|des|die|unserer?s?|de|del|av|i|ourcompany|firma|unternehmens?|gesellschaft|gmbh|mbh|ag|kg|ug|ohg|co|as|ab|sa|sarl|sas|srl|spa)\b\W*)*", rest):
+                return True
+        bracket = re.search(r"\(\s*$", behind[:begin])            # the years in "studied in Essen (1990-1995)" say something of the words right before them only
+        clause = re.split(r"[(|;,:]|\b(?:and|und|et|y|was|is|as)\b" if bracket else r"[(|;]|, (?=who|which|and)", behind[:bracket.start() if bracket else begin])[-1]
+        if bracket and not _only_links(clause.replace("interim", " ")):
+            continue                        # "CEO (2012-2019)", but not "Managing Director Globex (2012-2019)"
         if (find(clause, *titles.RUNS, "interim") or re.search(r"\b(?:led|ran|headed|leitete|dirigea|dirige)\b", clause)) and not names.names_in(sentence[start:start + begin]):
             return True                     # "CEO, 2012-2019", "interim CEO until 31 March 2026"
     return False

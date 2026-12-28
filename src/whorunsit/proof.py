@@ -169,7 +169,7 @@ class _Claim:
         if self.passage.who:
             after = self.passage.lines[self.passage.lines.index(self.passage.who) + 1:]
             under = next((below for above, below in zip(after, after[1:]) if self.wanted in fold(above)), "")
-            if not titles.posts(under) and find(fold(under), "organisations", "legal forms") and self._is_another(under):
+            if not titles.posts(under) and find(fold(under), "organisations", "legal forms") and _is_a_name(under) and self._is_another(under):
                 return "at another company"         # "CEO", and under it "Globex Power Group"
         elif self._names_another():
             return "at another company"
@@ -220,6 +220,11 @@ class _Claim:
         return 2 if said in BY_LAW[:2] and not re.search("publi|redac|utgivare", self.wanted) else len(titles.RUNS) + 1
 
 
+def _is_a_name(line: str) -> bool:
+    """"Globex Power Group" and "Bank of Globex", but not "Builds the software and the agent behind it"."""
+    return all(not word[0].islower() or word in ("of", "and", "the", "for", "de", "der", "des", "du", "del", "di", "und", "et", "y", "e", "og", "och") for word in line.split())
+
+
 def _capitals(words: Sequence[str]) -> str:
     """The words with capitals at the beginning of a row: "Globex Foods" of "Globex Foods says"."""
     row = []
@@ -246,18 +251,56 @@ def _all(text: str, part: str) -> list[int]:
 
 # The words of the proof.
 
-_ADDRESS = re.compile(r"[^\s,;|()]{1,64}(?:@|\s?[(\[](?:at|ät|a|arroba|chiocciola)[)\]]\s?)[^\s,;|()]{1,64}(?:\s?[(\[](?:dot|punkt|punto|point)[)\]]\s?\w{2,20}){0,3}|"
+_ADDRESS = re.compile(r"[^\s,;|()]{1,64}(?:@|\s?[(\[{](?:at|ät|a|arroba|chiocciola)[)\]}]\s?| ?-(?:at|ät)- ?| @ (?=[\w-]+\.\w))[^\s,;|()]{1,64}(?:\s?[(\[{](?:dot|punkt|punto|point)[)\]}]\s?\w{2,20}){0,3}|"
                       r"\b\w[\w.-]{0,40} at [\w-]{1,40} dot \w{2,20}\b", re.I)
 _NUMBER = re.compile(r"(?:\b(?:tel|telefon|phone|mobile?|mobil|fax|handy|cell|[tmf])\b\.?\s?:?\s{0,3})?(?:\+|\(|\b)\(?\d(?:[\s()/.\-–]{0,3}\d){6,16}\b", re.I)
-_BORN = re.compile(r"\(?\b(?:born|geboren|geb\.|née? le|nacid[oa]|nat[oa] il|ur\.)[^,;|)]{0,40}\)?", re.I)
+_BORN = re.compile(r"\(?\b(?:born|geboren|geb\.|née? le|nacid[oa]|nat[oa] il|ur\.)[^,;|)]{0,40}\)?|\*\s?(?:\d{1,2}\.\s?\d{1,2}\.\s?)?(?:19|20)\d\d\b|\((?:19[3-9]\d|200\d)\)", re.I)
 _YEARS = re.compile(r"\s*(?:19|20)\d\d\D{1,3}(?:19|20)\d\d\s*")
 
 
 def without_contacts(text: str) -> str:
     """The text without e-mail addresses, phone numbers and birthdays. Years stay: `2012 - 2019`."""
     text = _BORN.sub(" ", _ADDRESS.sub(" ", text))
-    text = _NUMBER.sub(lambda number: number[0] if _YEARS.fullmatch(number[0]) else " ", text)
+    text = _NUMBER.sub(lambda number: number[0] if _YEARS.fullmatch(number[0].lstrip("(")) else " ", text)
     return re.sub(r"([,;])(?:\s*[,;])+", r"\1", re.sub(r"\s+([,;)]|\.(?!\.))", r"\1", " ".join(text.split()))).strip(" ,;:|-–—/")
+
+
+#: What a line may go on to say that is nobody's business: a life outside of the company.
+_PRIVATE = re.compile(r"\b(?:married|widow(?:er|ed)?|divorced|single|mother|father|mum|mom|dad|husband|wife|children|kids|church|parish|ill(?:ness)?|cancer|disabled|gay|lesbian|jewish|muslim|christian|catholic|"
+                      r"verheiratet|verwitwet|witwer?|geschieden|ledig|mutter|vater|kinder|kirche|krank\w*|mariee?|veuve?|divorcee?|mere|pere|enfants|casad[oa]|viud[oa]|vedov[oa]|sposat[oa]|madre|padre|hijos|figli|krebs|pregnant|schwanger|buddhist|hindu)\b")
+_BEFORE_IT = re.compile(r"[,;|(•·/:+&]|\s[-–—]\s|[.!?]\s|\b(?:and|und|et|y|e|og|och|en|with|mit|avec|con|has|hat|is|ist)\b")
+
+
+def _spot(plain: str, what: str) -> int:
+    """Where this stands as words of its own: "VD" in "Avdelning 3: Ann Lee, VD". Or in another word, or -1."""
+    there = re.search(rf"(?<![^\W_]){re.escape(what)}(?![^\W_])", plain)
+    return there.start() if there else plain.find(what)
+
+
+def without_private(line: str, whats: Sequence[str]) -> str:
+    """The line up to where it leaves the job: "Inhaberin: Ann Lee, Rosenweg 12" ends with her name. `whats`, folded, are the name and the job, and stay in any case."""
+    plain, places = fold_with_places(line)
+    last = max((_spot(plain, what) + len(what) for what in whats if what and what in plain), default=0)
+    tail = plain[last:]
+    there = _private_in(tail)
+    ends = max((sign.start() for sign in _BEFORE_IT.finditer(tail[:there.start()])), default=0) if there else 0
+    if there and last + ends:
+        line = line[:places[last + ends]].rstrip()
+    spots = sorted((at, at + len(what)) for what in whats if what for at in [_spot(plain, what)] if at >= 0)
+    if len(spots) == 2 and spots[0][1] < spots[1][0] and _private_in(plain[spots[0][1]:spots[1][0]]):             # "Ann Lee, Rosenweg 12, 12345 Musterstadt, Inhaberin"
+        line = f"{line[:places[spots[0][1] - 1] + 1]} ... {line[places[spots[1][0]]:]}"
+    if spots and whats[0] and plain[spots[0][0]:].startswith(whats[0]) and _private_in(plain[:spots[0][0]]):
+        line = f"... {line[places[spots[0][0]]:]}"
+    return line
+
+
+_ALSO_NAMES = re.compile(r"\b(?:marie|christian|gay)\b")          # "Geschäftsführer: Marie Cole, Ann Lee"
+
+
+def _private_in(plain: str) -> re.Match[str] | None:
+    """The first word of a private life in a folded text, or the first number that is no year."""
+    plain = _ALSO_NAMES.sub(lambda name: "x" * len(name[0]), plain)
+    return min(filter(None, (_PRIVATE.search(plain), re.search(r"(?<!\d)(?<!§)(?<!§ )(?!(?:19|20)\d\d(?!\d))\d", plain))), key=lambda one: one.start(), default=None)
 
 
 def quote(passage: Passage, name: str, job: str) -> str:
@@ -267,7 +310,7 @@ def quote(passage: Passage, name: str, job: str) -> str:
     if -1 in rows:
         rows = [max(rows)] * 2
     room = QUOTED // len(set(rows))
-    parts = [window(lines[row], [what for what, there in zip(whats, rows) if there == row], room) for row in sorted(set(rows))]
+    parts = [window(without_private(lines[row], whats), [what for what, there in zip(whats, rows) if there == row], room) for row in sorted(set(rows))]
     return without_contacts((" / " if abs(rows[0] - rows[1]) <= 1 else " / ... / ").join(parts))
 
 
@@ -287,10 +330,10 @@ def window(line: str, whats: Sequence[str], room: int) -> str:
 
 # Several chiefs.
 
-def settle(people: Sequence[Found], passages: Sequence[Passage], ours: Sequence[str]) -> tuple[list[Found], bool]:
+def settle(people: Sequence[Found], passages: Sequence[Passage], ours: Sequence[str]) -> tuple[list[Found], list[Found]]:
     """A company has one chief executive, but the website of a group shows those of its daughters as well, and an old page the one before. The one whose
-    card names this very company is ours, or the only one whose title names nothing else. Where that tells nothing nobody can tell, and none of them
-    is named; then the second value is True."""
+    card names this very company is ours, or the only one whose title names nothing else. Where that tells nothing nobody can tell: then they are the second value, in
+    the order of the pages, and the first one holds only people of lower rank, none of whom is the chief."""
     chiefs: list[tuple[int, Found]] = []
     mine = [letters for one in ours for letters in [titles.slug(one)] if len(letters) >= 3]
     for passage in passages:
@@ -298,13 +341,22 @@ def settle(people: Sequence[Found], passages: Sequence[Passage], ours: Sequence[
         one = next((prove(passage, name, line, ours) for line in passage.lines if name and is_the_chief(line)), None)
         if one and one.rank and not any(names.same(name, other.name) for _, other in chiefs):
             beside = [titles.slug(part) for part in passage.lines if part != passage.who]
-            chiefs.append((3 if set(beside) & set(mine) else 2 if any(own in part for own in mine for part in beside) else 1, one))
+            chiefs.append((3 if set(beside) & set(mine) else 2 if any(own in part for own in mine for part in beside) else 0 if on_a_board(passage) else 1, one))
     chiefs += [(1, one) for one in people if one.rank and is_the_chief(one.job) and not any(names.same(one.name, other.name) for _, other in chiefs)]
     if len(chiefs) < 2:
-        return list(people), False
+        return list(people), []
     best = [one for rank, one in chiefs if rank == max(rank for rank, _ in chiefs)]
     rest = [one for one in people if not is_the_chief(one.job)]
-    return ([*best, *rest], False) if len(best) == 1 else (rest, True)
+    return ([*best, *rest], []) if len(best) == 1 else (rest, best)
+
+
+#: Under such a heading people stand with the job they have elsewhere: "Andrea Lee, President and CEO", and that is another company's.
+_A_BOARD = re.compile(r"\b(?:board of directors|supervisory board|advisory board|board members|(?:our|the) board|aufsichtsrat|verwaltungsrat|beirat|conseil d.administration|conseil de surveillance|consejo de administracion|"
+                      r"consiglio di amministrazione|raad van (?:commissarissen|toezicht)|styret|styrelsen?|bestyrelsen?|rada nadzorcza|dozorci rada)\b|^\W*board\W*$")
+
+
+def on_a_board(passage: Passage) -> bool:
+    return bool(_A_BOARD.search(fold(passage.head)))
 
 
 def is_the_chief(title: str) -> bool:

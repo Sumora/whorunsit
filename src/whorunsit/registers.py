@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
+import math
 import os
 import re
 import threading
@@ -18,15 +20,18 @@ import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 from .lines import Sheet
 from .titles import slug
 from .web import USER_AGENT, _trusted
-from .words import fold
+from .words import TWO_LETTERS, WORD, fold
 
 Get = Callable[[str], Any]                  # an address and what is there, read as JSON; None when there is nothing
 PATIENCE = 20.0
+LONG_QUEUE = 30.0                           # seconds. Whoever waits longer is told why
+
+_log = logging.getLogger("whorunsit")
 
 
 @dataclass(frozen=True)
@@ -79,6 +84,12 @@ def _lands(country: str, ending: str, text: str) -> list[str]:
     if ending in _ENDINGS:
         return [_ENDINGS[ending]]
     return [land for land, sign in _SIGNS.items() if sign.search(text)][:1] if len(ending) > 2 or ending in ("eu", "io", "co", "ai", "me") else []
+
+
+def slow(website: str, country: str) -> str:
+    """Whose register this company stands in, when that one is slow: "Norway's". Known before its website has been read."""
+    host = urlsplit(website if "//" in website else f"//{website}").hostname or ""
+    return "Norway's" if _lands(country, host.rpartition(".")[2], "") == ["no"] else ""
 
 
 # The numbers.
@@ -260,10 +271,66 @@ def _only_one(rows: Iterator[tuple[str, str, str, str]]) -> Callable[[str, set[s
     return choose
 
 
-def is_theirs(officer: Officer, company: str) -> bool:
-    """Whether the register speaks of the company that was asked for, not of the one that keeps the website."""
-    mine, its = slug(company), slug(officer.company)
-    return not mine or not its or mine in its or its in mine
+def is_theirs(officer: Officer, called: Iterable[str]) -> bool:
+    """Whether the register speaks of the company that was asked for (`called`, its names), not of the one that keeps the website. One register does not say of whom it speaks."""
+    its = slug(officer.company)
+    mine = {slug(way) for name in called for way in (name, name.translate(TWO_LETTERS))}
+    return not its or any(len(one) > 1 and (one in its or its in one) for one in mine)
+
+
+#: Whoever has made a website, or keeps it, prints their name and number on it as well.
+_MADE_OR_KEPT = re.compile(r"\bhost|heberg|\bserver\b|\bdomain|\b(?:site|website|page|nettside\w*|hjemmeside\w*|webbplats) (?:by|af|av|von|par|fra)\b|\b(?:designe?d?|built|made|created|developed|powered|produced|"
+                           r"laget|levert|utviklet|drevet|lavet|erstellt|entwickelt) (?:by|af|av|von|fra)\b|\bweb ?(?:design|agent|byra|desk|master|hotel|studio)|umsetzung|reali[sz]|creation|conception|gestaltung|programmierung|"
+                           r"developp|sviluppo|desarroll|\bagence\b|webova|tvorba|vytvoril|\bcredits?\b|\bprovozovatel hostingu\b")
+
+
+def own_lines(sheets: Iterable[tuple[str, str, Sheet]], most: int = 40) -> list[str]:
+    """The lines in which a website says whose it is: "© 2026 Nordic Pumps AS, Org.nr. 974 760 673". The brand is often another name than that of the company, and then only this line tells that
+    the number is its own. Not the line of the agency that made the website, nor that of the house where it is kept."""
+    found: list[str] = []
+    signed: list[str] = []
+    for kind, _, sheet in sheets:
+        for at, line in enumerate(sheet.lines if kind != "news" else ()):
+            if len(found) >= most:
+                break
+            number = next((there for one in REGISTERS.values() for there in [one.numbers.search(line)] if there), None) if len(line) <= 200 else None
+            if len(line) > 200 or not number and "©" not in line:
+                continue
+            above = sheet.lines[max(0, at - 6):at]
+            own = its_name(line, number.start() if number else len(line))
+            if not own and number and number.start() <= 2:              # the number has a line of its own, and the name stands above it: "Nordic Pumps AS", "Storgata 1", "Org.nr. 974 760 673"
+                heads = [one for one in above if len(one) <= 40 and (one.rstrip().endswith(":") or _OTHERS.search(fold(one)) or _MADE_OR_KEPT.search(fold(one)) and not re.search(r":\s*\S", one))]
+                found += [name for one in above if not heads for name in [its_name(one, len(one))] if name]            # one that is not the name in the register does no harm: they are compared
+            if own and not (above and len(above[-1]) <= 40 and (above[-1].rstrip().endswith(":") or _OTHERS.search(fold(above[-1])) or _MADE_OR_KEPT.search(fold(above[-1])) and not re.search(r"[:\w] \S", above[-1]))):
+                found.append(own)
+                signed += [own] if "©" in line and slug(own) != "".join(WORD.findall(fold(own))) else []
+    return signed or found                      # "© 2026 Acme AS" says whose website it is, and then "Globex AS, org.nr. ..." is somebody else
+
+
+#: Words in front of the company's own name: "Éditeur du site : Nordic Pompes", "Selger er Nordic Pumps AS", "Provozovatel: Nordic Pumpy s.r.o.", "Acme is a trading name of Globex Pumps Ltd".
+_WHOSE = re.compile(r"(?i)(?:\btrading (?:name|style) of|\btrad(?:ing|es) as|\b(?:owned(?: and operated)?|operated|run|published) by|\b[ée]diteur(?: du site)?|\b[ée]dit[ée]e? par|\bpropri[ée]t(?:aire du site|[ée](?: exclusive)? de)|\braison sociale|\bd[ée]nomination(?: sociale)?|"
+                    r"\bnom de l.entreprise|\bdiensteanbieter(?:in)?|\bbetreiber(?:in)?|§ ?5 (?:tmg|ddg)|\bfirma?navn|\bselskap(?:et)?|\bselger(?:en)?|\bbehandlingsansvarlig|\bfakturaadresse|\b(?:eie[st]|drives) av|\bprovozovatel(?:em)?(?: [\w-]+)?)"
+                    r"\s*(?:(?:er|est|ist|is|je)\b)?\s*:?\s*(?:(?:la|the|die|der|by)\b\s*)?(?:(?:soci[ée]t[ée]|společnost)\s+)?")
+#: And in front of somebody else's: a heading above their name.
+_OTHERS = re.compile(r"\b(?:leverandor|forhandler|partner|kunde|customer|supplier|referans|levert|utviklet|betaling|kortbetaling|payment|paiement|mediateur|credits?|photos?|foto|bilder|processor|databehandler|dodavatel|vytvoril|zpracovatel|zakaznik)")
+_SMALL = re.compile(r"(?:og|and|und|et|de|of|for|i|du|des|d|la|le|les|l|a|au|aux|en|sur|på|med|til|von|van|der|den|zu|zum|am|im|v|na|pro|s\.? ?r\.? ?o\.?|a\.? ?s\.?|spol\.?|as|asa|ans|da|enk|sa)")
+
+
+def its_name(line: str, end: int) -> str:
+    """The name at the head of a line, behind "© 2026" and in front of the number. "" where words stand there that are no name: "Kunde: Globex AS", "Driftes av Globex AS", "Theme © Globex AS"."""
+    head = re.sub(r"^(?:[\W\d_]|©|copyright|all rights reserved|alle rettigheter)*", "", line[:end] if end > 2 else line[end:].partition(" ")[2], flags=re.I)
+    mine = _WHOSE.search(head)
+    if mine:
+        head = head[mine.end():]
+    head = re.split(r"\s+(?:au capital|soci[ée]t[ée] (?:par|[àa]|en|anonyme|civile))\b", head, maxsplit=1)[0]            # "Nordic Pompes SAS au capital de 10 000 €"
+    name = re.split(r"\s*(?:[,;|·•(–—]|\s-\s|\.\s|\ball rights\b|\balle rett)", head, maxsplit=1, flags=re.I)[0].strip()
+    if not name or re.match(r"(?:part|partner|member|dealer|distributor) (?:of|for)\b", fold(name)) or ":" in name or "©" in name or _MADE_OR_KEPT.search(fold(name)):
+        return ""
+    words = name.split()
+    has_a_form = bool(words) and slug(name) != "".join(WORD.findall(fold(name)))             # "Bygg og varme AS", "La Maison du Pain SARL"
+    plain = [at for at, word in enumerate(words) if word[0].islower() and not _SMALL.fullmatch(word) and not word[1:2].isupper()]
+    behind = words[plain[0]:-1] if plain else []                # "Bygg og varme AS", but not "Fakturaer sendes fra Globex AS"
+    return name if not plain or has_a_form and not mine and len(words) <= 5 and not any(word[0].isupper() for word in behind) else ""
 
 
 def _nobody(*_: Any) -> str:
@@ -277,7 +344,7 @@ REGISTERS: dict[str, _Register] = {
                     _is_norwegian, _norway, _in_norway),
     "fr": _Register("Recherche d'entreprises", "Licence Ouverte 2.0; companies that object to canvassing are marked, and we leave them out",
                     "https://recherche-entreprises.api.gouv.fr/docs/",
-                    re.compile(r"(?i)(?:siren|siret|r\.?c\.?s\.?|immatricul\w+|num[ée]ro)[^\d\n]{0,60}(\d{3}[\s. ]?\d{3}[\s. ]?\d{3}(?:[\s. ]?\d{3}[\s. ]?\d{2})?)(?!\d)"),
+                    re.compile(r"(?i)(?:siren|siret|r\.?c\.?s\.?|immatricul\w{1,12}|num[ée]ro)[^\d\n]{0,60}(\d{3}[\s. ]?\d{3}[\s. ]?\d{3}(?:[\s. ]?\d{3}[\s. ]?\d{2})?)(?!\d)"),
                     _is_french, _france, _in_france),
     "cz": _Register("ARES", "Služby může využívat každý, pokud bude respektovat podmínky provozu.", "https://ares.gov.cz/stranky/vyvojar-info",
                     re.compile(r"(?i)\bi[čc]o?\b\s{0,3}:?\s{0,3}(?:CZ)?(\d{3}\s?\d{2}\s?\d{3})(?!\d)"), _is_czech, _czechia, _in_czechia),
@@ -295,13 +362,16 @@ _COUNTRIES = {"norway": "no", "nor": "no", "norge": "no", "no": "no", "france": 
               "slovakia": "sk", "svk": "sk", "sk": "sk", "latvia": "lv", "lva": "lv", "lv": "lv", "united kingdom": "gb", "gbr": "gb", "gb": "gb", "uk": "gb", "england": "gb",
               "scotland": "gb", "wales": "gb"}
 _SIGNS = {"no": re.compile(r"(?i)\borg(?:anisasjons)?\.?\s?(?:nr|nummer)\b"), "fr": re.compile(r"(?i)\bsire[nt]\b|\br\.?c\.?s\.? "), "gb": re.compile(r"(?i)registered in (?:england|scotland|wales)"),
-          "cz": re.compile(r"(?i)\bičo?:?\s?\d{3}\s?\d{2}\s?\d{3}\b.{0,200}\bCZ\d{8}|krajsk\w+ soud|městsk\w+ soud")}
+          "cz": re.compile(r"(?i)\bičo?:?\s?\d{3}\s?\d{2}\s?\d{3}\b.{0,200}\bCZ\d{8}|krajsk\w{1,6} soud|městsk\w{1,6} soud")}
 
 
 # Reading them.
 
-_LOCK, _LAST = threading.Lock(), {}         # when each register was asked last
-_PAUSE = {"data.brreg.no": 10.0}            # its robots.txt asks for that; the others name no such number, so a second
+SLOW_PAUSE = 10.0                           # seconds. Norway's robots.txt asks for that; the others name no such number, so a second
+_LOCK = threading.Lock()
+_LAST: dict[str, float] = {}                # when each register was asked last
+_PAUSE = {"data.brreg.no": SLOW_PAUSE}
+_TOLD: set[str] = set()                     # whose queue has been spoken of
 
 
 def fetch(address: str) -> Any:
@@ -309,17 +379,26 @@ def fetch(address: str) -> Any:
     url, _, body = address.partition("#")
     host = url.split("/")[2]
     key = os.environ.get("COMPANIES_HOUSE_KEY", "").strip()
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"} | ({"Content-Type": "application/json"} if body else {})
+    headers, secret = {"User-Agent": USER_AGENT, "Accept": "application/json"} | ({"Content-Type": "application/json"} if body else {}), ""
     if host == "api.company-information.service.gov.uk":
         if not key:
             return None
-        headers["Authorization"] = "Basic " + base64.b64encode(f"{key}:".encode()).decode()
+        secret = "Basic " + base64.b64encode(f"{key}:".encode()).decode()
+    pause = _PAUSE.get(host, 1.0)
     with _LOCK:
-        turn = max(time.monotonic(), _LAST.get(host, 0.0) + _PAUSE.get(host, 1.0))
-        _LAST[host] = turn
-    time.sleep(max(0.0, turn - time.monotonic()))
+        now = time.monotonic()
+        turn = _LAST[host] = max(now, _LAST.get(host, -math.inf) + pause)
+        news = turn - now > LONG_QUEUE and host not in _TOLD
+        if news:
+            _TOLD.add(host)
+    if news:
+        _log.warning("the register %s wants %g seconds between two questions, and %d are waiting; without it (--no-register) nobody waits", host, pause, (turn - now) / pause)
+    time.sleep(turn - now)
+    request = urllib.request.Request(url, body.encode() if body else None, headers)
+    if secret:
+        request.add_unredirected_header("Authorization", secret)            # wherever the register sends us on, the key stays here
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, body.encode() if body else None, headers), timeout=PATIENCE, context=_trusted()) as answer:
+        with urllib.request.urlopen(request, timeout=PATIENCE, context=_trusted()) as answer:
             return json.loads(answer.read(5_000_000))
     except (OSError, ValueError, urllib.error.URLError):
         return None

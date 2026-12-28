@@ -1,5 +1,6 @@
 """The rules of a robots.txt, as RFC 9309 wants them read."""
 import time
+import tracemalloc
 
 import pytest
 
@@ -52,6 +53,16 @@ def test_the_pause_a_site_wants(value, seconds):
 
 def test_the_pause_somebody_else_must_leave_is_not_ours():
     assert Rules("User-agent: GPTBot\nCrawl-delay: 9\n\nUser-agent: *\nDisallow: /cart", "whorunsit").delay == 0
+
+
+@pytest.mark.parametrize("names", ["User-agent: *\n" * 1_000, "User-agent: whorunsit\nUser-agent: *\n" * 500, "".join(f"User-agent: {a}{b}\n" for a in "abcdefghijklmnopqrstuvwxyz" for b in "abcdefghijklmnopqrstuvwxyz") + "User-agent: *\n"])
+def test_a_file_with_a_thousand_names_before_its_rules(names):
+    """Each rule was kept once for every name above it: half a megabyte of robots.txt took 44 gigabytes of memory."""
+    tracemalloc.start()
+    rules = Rules(names + "Disallow: /x\n" * 2_000, "whorunsit")
+    most = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert not rules.allow("/x") and len(rules._paths) <= 2_000 and most < 3_000_000
 
 
 def test_a_hostile_file_costs_no_time():

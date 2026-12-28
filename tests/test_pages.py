@@ -1,4 +1,6 @@
 """Which pages of a website are opened, and in which order."""
+import time
+
 import pytest
 from made_up import HOME, links
 
@@ -47,8 +49,16 @@ def test_a_site_map_shows_more():
     way = pages.Tour(HOME, read(links("about")))
     maps = way.take_map("<sitemapindex><loc>https://acme.com/post-sitemap.xml</loc><loc>https://acme.com/page-sitemap.xml</loc><loc>https://globex.com/page.xml</loc></sitemapindex>")
     assert maps == [HOME + "page-sitemap.xml", HOME + "post-sitemap.xml"]
-    way.take_map("<urlset><url><loc><![CDATA[https://acme.com/company/management-board]]></loc></url></urlset>")
+    way.take_map("<urlset><url><loc>\n  <![CDATA[ https://acme.com/company/management-board ]]></loc></url></urlset>")
     assert HOME + "company/management-board" in [way.next()[1] for _ in range(2)]
+
+
+@pytest.mark.parametrize("piece", [" ", "\n", "<loc> ", "<loc><![CDATA[ "])
+def test_a_site_map_of_spaces(piece):
+    """The time grew with the square of the spaces: two megabytes of them, two kilobytes when packed, would have taken sixteen hours."""
+    way, began = pages.Tour(HOME, read("")), time.process_time()
+    assert way.take_map("<loc>" + piece * (30_000 // len(piece)) + "<") == []
+    assert time.process_time() - began < 1
 
 
 def test_a_page_that_was_not_read_after_all_is_offered_again():

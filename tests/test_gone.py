@@ -42,6 +42,19 @@ def test_words_that_only_sound_like_it(text):
     assert not gone(text)
 
 
+@pytest.mark.parametrize("text", [
+    "Ann Lee is President and CEO of Acme. She was a partner at Acme from 2011 to 2015.", "Ann Lee is the CEO of Acme. She was managing director of Acme Norway from 2015 to 2019.", "Ann Lee was sales director until 2019 and is chief executive since.",
+    "Ann Lee has been our CEO since 2019. Before that she was managing partner from 2011 to 2018.", "Ann Lee ist Geschäftsführerin. Von 2011 bis 2015 war sie Partnerin.", "Ann Lee was a partner from 2011 to 2015. She is now the CEO.", "Ann Lee, CEO. Partner 2011-2015.",
+])
+def test_a_chief_who_held_another_post_here_before(text):
+    assert not gone(text)
+
+
+@pytest.mark.parametrize("text", ["Ann Lee is CEO of Acme (2012-2019).", "Ann Lee was CEO of Acme from 2012 to 2019. She is a painter.", "Ann Lee was CEO until 2019. She is now chair of Globex.", "Ann Lee is a former CEO of Acme, 2012-2019."])
+def test_a_post_that_is_over_and_nothing_after_it(text):
+    assert gone(text)
+
+
 def test_a_card_for_somebody_who_was_the_chief():
     assert gone("Ann Lee", "Former CEO") and gone("Ann Lee", "CEO 2012-2019") and not gone("Ann Lee", "CEO") and not gone("Ann Lee", "Board member, former CEO of Globex")
 

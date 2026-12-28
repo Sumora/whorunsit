@@ -44,7 +44,7 @@ _GUESSES = {"": (("team", "/team"), ("about", "/about"), ("about", "/about-us"),
             "hr": (("about", "/o-nama"), ("contact", "/kontakt")), "ro": (("about", "/despre-noi"), ("contact", "/contact")), "lt": (("about", "/apie-mus"), ("contact", "/kontaktai"))}
 _BY_NUMBER = re.compile(r"^[^?]*/\?(?:page_id|p|page|id)=\d{1,6}$")            # an old WordPress
 _LAWS = {"de": "/impressum", "at": "/impressum", "ch": "/impressum", "fr": "/mentions-legales", "es": "/aviso-legal"}
-_MAP = re.compile(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]{10,400})", re.I)
+_MAP = re.compile(r"<loc>\s*(?:<!\[CDATA\[\s*)?([^<\s\]]{10,400})", re.I)       # never one \s* right behind another: a page of spaces would take hours
 
 
 class Tour:

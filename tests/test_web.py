@@ -78,7 +78,7 @@ class Internet(socketserver.ThreadingTCPServer):
         self.tls = tls
         self.pages = {}         # "acme.example/team" -> a whole answer, or a function that gets the connection
         self.names = {}         # a name -> its addresses, an exception, or a function; any other name is at 8.8.8.8
-        self.asked, self.times, self.headers = [], [], []
+        self.asked, self.times, self.headers, self.spoken = [], [], [], []
         self.looked_up, self.dialled = [], []
         threading.Thread(target=self.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
 
@@ -96,7 +96,10 @@ class Internet(socketserver.ThreadingTCPServer):
 
     def get_request(self):
         sock, who = super().get_request()
-        return (self.tls.wrap_socket(sock, server_side=True) if self.tls else sock), who
+        if self.tls:
+            sock = self.tls.wrap_socket(sock, server_side=True)
+            self.spoken.append(sock.selected_alpn_protocol())
+        return sock, who
 
     def handle_error(self, request, client_address):
         pass                    # the reader hung up, as it should
@@ -165,6 +168,19 @@ def test_writes_an_address_the_way_the_network_wants_it(net, reader, url, asked)
     net.pages[asked] = reply("hello")
     page = reader.get(url)
     assert (page.text, page.url, pages_asked(net)) == ("hello", "http://" + asked, [asked])
+
+
+def test_a_front_page_that_is_not_there_in_our_language(net, reader):
+    """One website in a hundred sends whoever would like English to /en, and has no such page."""
+    net.pages["acme.example/"] = lambda sock: sock.sendall(to("/en") if "Accept-Language" in net.headers[-1] else reply("<p>Guten Tag</p>"))
+    assert reader.get(HOME) == Page(HOME, 200, "<p>Guten Tag</p>")
+    assert pages_asked(net) == ["acme.example/", "acme.example/en", "acme.example/"]
+
+
+def test_any_other_page_that_is_not_there_is_asked_for_once(net, reader):
+    net.pages["acme.example/team"] = to("/en/team")
+    assert reader.get(HOME + "team").reason == reader.get(HOME).reason == "not found"
+    assert pages_asked(net) == ["acme.example/team", "acme.example/en/team", "acme.example/"]
 
 
 def test_a_redirect_may_be_written_carelessly(net, reader):
@@ -654,8 +670,46 @@ def test_the_clock_runs_on_over_redirects(net, reader, monkeypatch):
     assert reader.get(HOME).reason == "too slow"        # with a new clock for each it would end as "not a page"
 
 
+def test_a_website_gets_a_minute_for_all_its_pages(net, reader, monkeypatch):
+    """Each page kept within its own time, and twelve of them took four and a half minutes."""
+    monkeypatch.setattr(web, "SITE_SECONDS", 0.8)
+    net.pages.update({"acme.example/": reply("hello"), "acme.example/team": slowly(reply("x" * 1000))})
+    began = time.monotonic()
+    with web.one_website():
+        pages = [reader.get(HOME + name) for name in ("", "team", "about", "contact")]
+    assert time.monotonic() - began < 2
+    assert [page.reason for page in pages] == ["", "too slow", "too slow", "too slow"] and "0.8 seconds" in pages[-1].note
+    assert pages_asked(net) == ["acme.example/", "acme.example/team"]       # after that nobody is asked any more
+    assert reader.get(HOME).text == "hello"                                 # and the next website begins anew
+
+
+def test_waiting_behind_our_own_threads_is_not_the_time_of_the_website(net, monkeypatch):
+    """Many rows of a table may stand on one host. Their threads queue up there, and most of them read that the page did not arrive in time."""
+    monkeypatch.setattr(web, "PAUSE", 0.05)
+    monkeypatch.setattr(web, "PAGE_SECONDS", 0.5)
+    monkeypatch.setattr(web, "SITE_SECONDS", 0.5)
+    reader, found = Reader(_internet=net), []
+    net.pages.update({f"acme.example/{n}": reply("hello") for n in range(30)})
+
+    def one(n):
+        with web.one_website():
+            found.append(reader.get(f"{HOME}{n}").reason)
+    everybody = [threading.Thread(target=one, args=(n,)) for n in range(30)]
+    for thread in everybody:
+        thread.start()
+    for thread in everybody:
+        thread.join()
+    assert found == [""] * 30 and max(net.times) - min(net.times) > 1.4
+
+
+def test_waits_as_well_when_a_website_leads_on_to_its_www(net):
+    net.pages.update({"acme.example/": to("http://www.acme.example/"), "www.acme.example/": reply("hello")})
+    assert Reader(_internet=net).get(HOME).text == "hello"
+    assert len(net.times) == 4 and min(b - a for a, b in pairwise(net.times)) > 0.3
+
+
 def test_the_limits_are_the_ones_we_promise():
-    assert (web.CONNECTION_SECONDS, web.PAGE_SECONDS, web.PAGE_BYTES, web.REDIRECTS) == (12, 25, 3_000_000, 5)
+    assert (web.CONNECTION_SECONDS, web.PAGE_SECONDS, web.SITE_SECONDS, web.PAGE_BYTES, web.REDIRECTS) == (12, 25, 60, 3_000_000, 5)
 
 
 # Answers that are broken.
@@ -745,6 +799,20 @@ def test_a_certificate_must_be_valid(authority, quick, monkeypatch, which, reaso
     assert net.dialled[0] == "8.8.8.8 443"
     assert bool(net.asked) is not bool(reason)      # a site without a valid certificate never learns what we wanted
     assert "certificate" in page.note or not reason
+
+
+def test_says_which_protocol_it_speaks(authority, quick, monkeypatch):
+    """As every browser and Python's own library do. Some doors stay shut for whoever leaves it out."""
+    monkeypatch.setenv("SSL_CERT_FILE", str(authority / "ca.pem"))
+    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server.load_cert_chain(authority / "good.pem", authority / "good.key")
+    server.set_alpn_protocols(["h2", "http/1.1"])
+    internet = Internet(server)
+    internet.pages["acme.example/"] = reply("<p>Hello</p>")
+    assert Reader(_internet=internet).get("https://acme.example/").text == "<p>Hello</p>"
+    assert internet.spoken and set(internet.spoken) == {"http/1.1"}
+    internet.shutdown()
+    internet.server_close()
 
 
 def test_a_server_that_speaks_no_tls(net, reader, monkeypatch):

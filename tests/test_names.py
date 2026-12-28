@@ -2,7 +2,7 @@
 import pytest
 
 from whorunsit import names
-from whorunsit.names import clean, is_known, names_in, same, written
+from whorunsit.names import as_written, clean, is_known, names_in, same, surely_same, written
 
 
 @pytest.mark.parametrize("text, name", [
@@ -10,6 +10,7 @@ from whorunsit.names import clean, is_known, names_in, same, written
     ("Mgr. Ing. Petr Novotny, CSc.", "Petr Novotny"), ("Ann Lee MBA", "Ann Lee"), ("Ann Lee, Ph.D., CPA", "Ann Lee"), ("Annabel (Ann) M. Lee", "Annabel M. Lee"), ("Robert 'Bob' Ray", "Robert Ray"), ("ANN LEE", "ANN LEE"), ("H. Lee", "H. Lee"),
     ("Bo Ray Jr.", "Bo Ray"), ("Marie-Claire du Pré", "Marie-Claire du Pré"), ("Jan van der Berg", "Jan van der Berg"), ("María José Fernández de la Torre", "María José Fernández de la Torre"), ("Seán O’Hara", "Seán O’Hara"),
     ("Nagy Anna", "Nagy Anna"), ("Олена Коваль", "Олена Коваль"), ("д-р Иван Петров", "Иван Петров"), ("Γιώργος Παππάς", "Γιώργος Παππάς"), ("דנה לוי", "דנה לוי"), ("山田 花子", "山田 花子"), ("山田花子", "山田花子"), ("Mr. Phil Cole", "Phil Cole"), ("Dr. phil. Bo Ray", "Bo Ray"),
+    ("Ann Lee Ann Lee", "Ann Lee"), ("Ann M. Lee Ann M. Lee", "Ann M. Lee"),
     ("PHIL COLE", "PHIL COLE"), ("M. Lee", "M. Lee"), ("M. Bo Ray", "Bo Ray"), ("Dr.med.dent. Bo Ray", "Bo Ray"),
     # Words that mean something are names all the same behind a first name that we know.
     ("Ann Baker", "Ann Baker"), ("Bo Writer", "Bo Writer"), ("Taylor Law", "Taylor Law"), ("Jordan Lee", "Jordan Lee"), ("Dana Holland", "Dana Holland"), ("Bo Church", "Bo Church"),
@@ -56,6 +57,27 @@ def test_two_ways_to_write_one_name(one, other, are):
     assert same(one, other) is same(other, one) is are
 
 
+@pytest.mark.parametrize("one, other, are", [
+    ("Ann Lee", "ANN LÉE", True), ("Ann Lee", "Ann Kristin Lee", True), ("Bob Ray", "Robert Ray", True), ("Joe Ray", "Joseph Ray", True), ("Annabel M. Lee", "Annabel Lee", True), ("Jörg Holm", "Joerg Holm", True),
+    ("Ann Lee", "Anders Lee", False), ("Ann Lee", "Amy Lee", False), ("A. Lee", "Ann Lee", False), ("Ann Lee", "Annabel Lee", True), ("Bo Ray", "Bodil Ray", False), ("Ann Lee", "Bo Lee", False), ("", "Ann Lee", False),
+])
+def test_a_brother_is_somebody_else(one, other, are):
+    """What a register says makes sure of the very person only: in a family firm father, son and sister share the last name, and often the first letter."""
+    assert surely_same(one, other) is surely_same(other, one) is are
+
+
+@pytest.mark.parametrize("name, line, there", [
+    ("Ann Lee", "Ann Lee, CEO", "Ann Lee"), ("Jorg Muller", "CEO: Jörg Müller", "Jörg Müller"), ("Ann Lee", 'Ann "Annie" Lee runs Acme', 'Ann "Annie" Lee'), ("Ann Lee", "Ann Marie Lee", "Ann Marie Lee"), ("Ann Marie Lee", "Ann Lee", "Ann Lee"),
+    ("Ann Lee", "Ann Lee CEO Ann Lee", "Ann Lee"), ("Ann Lee", "Lee, Ann", "Lee, Ann"), ("Jan van der Berg", "Jan van der Berg", "Jan van der Berg"), ("Jan Berg", "Jan van der Berg", "Jan van der Berg"), ("ann lee", "ANN LEE", "ANN LEE"),
+    ("Ann Lee", "Owned by Ann and Bo Lee", "Ann Lee"), ("Ann Lee", "Ann & Bo M. Lee, owners", "Ann Lee"), ("Bo Lee", "Owned by Ann and Bo Lee", "Bo Lee"), ("Jörg Holm", "Jörg und Eva Holm", "Jörg Holm"),
+    # Two people, or none.
+    ("Ann Lee", "Ann and the Lee family", ""), ("Ann Lee", "Ann, and Bo Lee", ""),
+    ("Ann Lee", "Ann Cole, CEO, Bo Lee", ""), ("Ann Lee", "Ann Cole CEO Bo Lee", ""), ("Ann Lee", "Ann Cole Bo Lee", ""), ("Ann Lee", "Ann has grown Lee", ""), ("Ann Lee", "Joann Lee", ""), ("Ann Lee", "Ann Leeds", ""), ("Ann Lee", "", ""),
+])
+def test_a_name_in_the_letters_of_the_page(name, line, there):
+    assert as_written(name, line) == there
+
+
 def test_how_a_page_may_write_a_name():
     for text in ("ann lee", "ann marie lee", "ann m. lee", 'ann "annie" lee', "lee, ann"):
         assert written("Ann Lee").search(f"hello {text}, how are you")
@@ -66,4 +88,4 @@ def test_how_a_page_may_write_a_name():
 @pytest.mark.parametrize("text", ["A'" * 50_000, "Aa " * 50_000, "Dr. " * 50_000, "(" * 50_000, "A.-" * 50_000, "“" * 50_000])
 def test_a_text_built_to_hurt(text):
     assert clean(text) == "" and isinstance(names_in(text), list)
-    assert not names.written("Ann Lee").search(text)
+    assert not names.written("Ann Lee").search(text) and not as_written("Ann Lee", text)

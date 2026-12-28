@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from . import web
 
 MAX_CENTS = 2.0                 # for one question to us, when nobody says otherwise
-SECONDS = 60.0                  # for one question to a service, with its second try
+SECONDS = 60.0                  # for one question to a service, with its second try, when nobody says otherwise
 TRIES = 2
 PAUSE = 1.0                     # before the second try, when the service does not say how long
 ANSWER_BYTES = 5_000_000
@@ -62,10 +62,14 @@ class Purse:
 class Service:
     """Somebody who answers for money. `Model` is made of this."""
 
-    def __init__(self, service: str, key: str, purse: Purse | None = None) -> None:
+    def __init__(self, service: str, key: str, purse: Purse | None = None, seconds: float | None = None) -> None:
         self.service = service              # its name in a sentence
         self.purse = purse or Purse(MAX_CENTS)
+        self.seconds = seconds              # for one question
         self.troubles: list[str] = []       # why questions brought nothing: plain sentences, each of them once
+        self.status: int | None = None      # what it said to the last question: 200, 401 ...; 0 when no answer came, None when it was not asked
+        self.wait = ""                      # and for how many seconds it wants no other
+        self._refusal = b""                 # in its own words, for us alone: they may quote the key
         self._key = key.strip()
         self._silent = False                # to go on asking would change nothing
 
@@ -75,7 +79,7 @@ class Service:
     def paying_from(self: _Same, purse: Purse) -> _Same:  # noqa: PYI019  (Python 3.10 has no Self)
         """The same service and key for another question: with another purse and without the old troubles."""
         other = copy.copy(self)
-        other.purse, other.troubles, other._silent = purse, [], False
+        other.purse, other.troubles, other.status, other._silent = purse, [], None, False
         return other
 
     def _post(self, url: str, headers: dict[str, str], body: dict[str, Any], most: float, price: _Price) -> dict[str, Any]:
@@ -85,15 +89,17 @@ class Service:
         what it has cost. Where nobody can tell (the answer was lost, or does not say) we count `most`."""
         if self._silent:
             return {}
+        self.status = None
         if not all(value.isascii() and value.isprintable() for value in headers.values()):
+            self.status = 401
             return self._trouble(f"the {self.service} key has a sign in it that belongs in no key", lasting=True)
         if not self.purse.hold(most):
             return self._trouble(f"the next question to {self.service} could go over the limit of {self.purse.max_cents:g} cents")
         cost = most
         try:
             headers = {**headers, "Content-Type": "application/json", "User-Agent": web.USER_AGENT}
-            said = _ask(url, headers, json.dumps(body, ensure_ascii=False).encode("utf-8", "replace"))
-            data = _json(said.raw)
+            said = _ask(url, headers, json.dumps(body, ensure_ascii=False).encode("utf-8", "replace"), self.seconds or SECONDS)
+            data, self.status, self.wait, self._refusal = _json(said.raw), said.status, said.wait, said.raw if said.status != 200 else b""
             if said.status == 200 and data and isinstance(data, dict):
                 cost = _cents(price, data, most)
                 return data
@@ -107,7 +113,8 @@ class Service:
 
     def _trouble(self, sentence: str, lasting: bool = False) -> dict[str, Any]:
         """Write down why there is no answer. Every sentence comes by here, so none can carry the key."""
-        sentence = sentence.replace(self._key, "...") if self._key else sentence
+        if len(self._key) > 5:              # "no" and "none" are what people type for a model at home, and stand in many a word
+            sentence = sentence.replace(self._key, "...")
         if sentence not in self.troubles:
             self.troubles.append(sentence)
         self._silent = self._silent or lasting
@@ -119,6 +126,7 @@ class Service:
             return f"{self.service} {said.trouble}", True
         googles = said.status == 400 and re.search(rb"(?i)api[ _]key[ _](?:not|invalid|expired)", said.raw)      # it has said it so
         if said.status == 401 or googles:
+            self.status = 401
             return f"the {self.service} key was not accepted", True
         means = "{} cannot answer at the moment" if said.status >= 500 else _MEANS.get(said.status, "{} did not take the question")
         return f"{means.format(self.service)} ({f'{said.status} {_code(data)}'.strip()})", said.status in _MEANS or said.status >= 500
@@ -143,11 +151,11 @@ class _Said(NamedTuple):
     sent: bool = True           # False: the question never left this computer
 
 
-def _ask(url: str, headers: dict[str, str], payload: bytes) -> _Said:
+def _ask(url: str, headers: dict[str, str], payload: bytes, seconds: float) -> _Said:
     """Ask, and once more when the service is busy."""
-    until = time.monotonic() + SECONDS
+    until = time.monotonic() + seconds
     for tries_left in reversed(range(TRIES)):
-        said = _try(url, headers, payload, until)
+        said = _try(url, headers, payload, until, seconds)
         pause = float(said.wait) if re.fullmatch(r"\d{1,6}", said.wait) else PAUSE
         if not tries_left or said.status != 429 and said.status < 500 or time.monotonic() + pause >= until:
             break
@@ -155,7 +163,7 @@ def _ask(url: str, headers: dict[str, str], payload: bytes) -> _Said:
     return said
 
 
-def _try(url: str, headers: dict[str, str], payload: bytes, until: float) -> _Said:
+def _try(url: str, headers: dict[str, str], payload: bytes, until: float, seconds: float) -> _Said:
     """One try. It runs beside us and is left behind when it takes too long: the look-up of a name knows no time limit."""
     where, sent, came = urlsplit(url), threading.Event(), []
 
@@ -166,18 +174,18 @@ def _try(url: str, headers: dict[str, str], payload: bytes, until: float) -> _Sa
                 sent.set()
                 if time.monotonic() >= until:           # nobody waits for us any more: then nothing leaves
                     raise TimeoutError
-                connection.request("POST", where.path, payload, headers)
+                connection.request("POST", f"{where.path}?{where.query}" if where.query else where.path, payload, headers)
                 with connection.getresponse() as answer:
                     came.append(_Said(answer.status, answer.headers.get("Retry-After") or "", answer.read(ANSWER_BYTES + 1)))
             finally:
                 connection.close()
         except Exception as trouble:  # noqa: BLE001  (its text may hold the key: only a sentence of ours goes on)
-            came.append(_Said(trouble=_no_answer(trouble, sent.is_set()), sent=sent.is_set()))
+            came.append(_Said(trouble=_no_answer(trouble, sent.is_set(), seconds), sent=sent.is_set()))
 
     beside = threading.Thread(target=go, daemon=True)
     beside.start()
     beside.join(max(0.0, until - time.monotonic()))
-    return came[0] if came else _Said(trouble=_no_answer(TimeoutError(), True), sent=sent.is_set())
+    return came[0] if came else _Said(trouble=_no_answer(TimeoutError(), True, seconds), sent=sent.is_set())
 
 
 def _connect(host: str, seconds: float, is_open: bool = False) -> HTTPConnection:
@@ -194,9 +202,9 @@ def _connect(host: str, seconds: float, is_open: bool = False) -> HTTPConnection
 
 # What comes back.
 
-def _no_answer(trouble: Exception, sent: bool) -> str:
+def _no_answer(trouble: Exception, sent: bool, seconds: float) -> str:
     if isinstance(trouble, TimeoutError):
-        return f"did not answer within {SECONDS:g} seconds"
+        return f"did not answer within {seconds:g} seconds"
     reason, note = web._why(trouble)
     return f"{'gave no answer' if sent else 'cannot be reached'}: {note or reason}"
 

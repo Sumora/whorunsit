@@ -203,7 +203,7 @@ def _strike(parts: list[_Part]) -> None:
                 if not after.ranked or after.state or after.tie != "and" and (state != "helps" or after.has(*RUNS, "chief of") < len(after.hits)):
                     break
                 after.gone = True
-        elif state and not part.has("?", "??", "organisations", "ours") and (state != "helps" or part.tie == "bracket"):
+        elif state and not part.has("?", "??", "organisations", "ours", "beside a job") and (state != "helps" or part.tie == "bracket"):        # "CEO, former teacher" has not left
             for before in reversed(parts[:at]):     # "Founder & CEO (until 2021)", "CEO, retired"
                 before.gone = True
                 if before.ranked and not (before.tie == "and" and state == "former"):
@@ -279,6 +279,90 @@ def leads(title: str, ours: Iterable[str] = ()) -> int:
     director, partner. 0: not at all."""
     return min((RUNS.index(post.rank) + 1 for post in posts(title, ours) if post.rank in RUNS and post.whole
                 and not (post.fields and post.rank in RUNS[5:])), default=0)
+
+
+_A_TEAM = re.compile(r"\b(?:management|leadership|executive|senior|founding|core|whole|our|the|your) team\b")
+_NOT_HERS = re.compile(r"\b(?:for|not) (?:the |our |an? )?$|\b(?!(?:one|two|three|some|all|group|team|circle|board|chair\w*|member) of)[a-z]+ of (?:the|our) $")          # "Speechwriter for the CEO", "Wife of the owner"
+_THE_HOUSE = re.compile(r"\b(?:the|our|der|des|du|del|della|dello|dell|la|l|het|do|da)\W+$")                 # "Inhaber der Praxis", "propriétaire de l'hôtel": the house this website speaks of
+_A_HOUSE = re.compile(r"restaurant|clinic|practice|store|shop|agence")
+_A_CLUB = re.compile(r"\b(?:association|foundation|council|union|society|club|federation|chamber|committee|verband|verein|stiftung|kammer|beirat|betriebsrat)\b")
+_A_LIFE = re.compile(r"\b(?:certified|licen[sc]ed?|registered|chartered|qualified|accredited|veteran|father|mother|mom|mum|dad|generation|class of|graduate|alumn\w+|award|winner|author|based|born|est|skype|whatsapp|twitter|phone|"
+                     r"mobile|tel|room)\b")
+_IN_A_STATE = re.compile(r"\s*(?:,|\s[-–—]|\()\s*[A-Z][\w .'-]{2,25}?(?:,\s*|\s)([A-Z][\w.]+(?: [A-Z]\w+)?)\)?$")
+_STATE = re.compile("A[LKZR]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]")
+_THE_BOARD = re.compile(r"\s+of (?:the )?(?:(?:management|executive|managing) (?:board|committee)|board(?: of (?:management|directors))?)\b")
+_OF = re.compile(r"[\s'\"-]*(?:of|at|der|des|von|bei|de|du|del|della|di|do|da|van|av|for|i)")
+
+
+def smaller(title: str, job: re.Pattern[str], ours: Iterable[str] = (), home: bool = False, guess: bool = True) -> str:
+    """The words that make a title less than the job in it: "President, North America", "Regional President", "CEO of Globex". "" where no word that we know does:
+    "CEO Management Team" and "Owner: BSEE" are the chief. `home`: the website has the address of a land, so a land in the title is its own. `guess`: a name behind a comma is that of another
+    company, "CEO, Globex"."""
+    if len(title) > 200:
+        return ""                                               # that is no title
+    title = _TOWN.sub("", title)
+    town = _IN_A_STATE.search(title)                            # "President, Springfield, Illinois", "Owner, Portland Maine"
+    if town and (_STATE.fullmatch(town[1]) or any(hit.about == "us" and hit.end - hit.start == len(fold(town[1])) for hit in find(fold(town[1]), "lands"))):
+        title = title[:town.start()]
+    places = fold_with_places(title)[1]
+    plain, hits = _hits(title, tuple(slug(name) for name in ours))
+    found = job.search(plain)
+    if not found or len(places) != len(plain):
+        return ""
+    if _NOT_HERS.search(plain[:found.start()]):                 # "Speechwriter for the CEO"
+        return title[:places[found.end() - 1] + 1]
+    own = [hit for hit in hits if hit.start < found.end() and hit.end > found.start()]
+    owns = any(hit.kind in ("founded", "owns") for hit in own)
+    one_of_them = any(hit.kind + hit.about == "runsde" for hit in own)              # "Geschäftsführer Vertrieb" is one of those who run it
+
+    def limits(hit: Hit, in_front: bool) -> bool:
+        if hit.kind == "lands":
+            return not home or hit.about in ("eu", "xx")
+        if hit.kind == "parts":                                 # whoever owns the store runs it
+            return not owns or plain.startswith("franchise", hit.start)
+        is_field = hit.kind in ("fields", "other fields") or plain.startswith("process", hit.start)
+        return is_field and not one_of_them and (in_front or not owns)              # a "Product Owner" owns nothing, "Owner, Sales" does
+
+    front = next((hit for hit in reversed(hits) if hit.end <= found.start()), None)
+    if front and limits(front, True) and re.fullmatch(r"[\s-]{1,3}", plain[front.end:found.start()]):
+        return title[places[front.start]:places[found.end() - 1] + 1]
+    board = _THE_BOARD.match(plain, found.end())                # "President of the Management Board" is the chief of half of Europe's companies
+    end, is_ours, of = board.end() if board else found.end(), False, False
+    behind = [hit for hit in hits if hit.start >= end]
+    for at, hit in enumerate(behind):
+        between, after = plain[end:hit.start], behind[at + 1] if at + 1 < len(behind) else None
+        if hit.kind in ("?", "and") and _OF.fullmatch(plain[end:hit.end]) and re.fullmatch(r"\s", between):
+            of, end = True, hit.end                             # "Amministratore di Globex", "Daglig leder i Globex AS"
+            continue
+        if re.search(r"[;|/&+•·\n]|\.\s", between) or hit.kind in ("and", "?", "beside a job", *_RANKS, *_STATES) or _A_TEAM.search(plain[end:hit.end]):
+            break
+        if after and after.kind in ("beside a job", *_RANKS) and not _CUT.search(plain[hit.end:after.start]):
+            break                                               # "CEO, Sales Director", "CEO, Keynote Speaker": another post begins
+        if of and _A_HOUSE.fullmatch(plain, hit.start, hit.end) and not re.match(r"\s+(?:de|d|of|in|a|en|van|i|at|for)\b", plain[hit.end:]) and _THE_HOUSE.search(plain[found.end():hit.start]):
+            break                                               # "Gérant du restaurant", "CEO of the practice"
+        if limits(hit, False) and (guess or hit.kind in ("lands", "parts") or not re.search(r"[,(:-]", between)):          # "Managing Director - sales and marketing", says the page itself: that is what the chief does as well
+            return title[places[found.start()]:places[hit.end - 1] + 1]
+        if hit.kind in ("??", "organisations", "legal forms") and not is_ours:
+            phrase = _CUT.split(plain[hit.start:])[0]
+            if not of and (_A_LIFE.search(phrase) or any(one.kind in ("beside a job", *_RANKS) for one in behind[at:] if one.start < hit.start + len(phrase))):
+                break                                           # "CEO, Gas Safe Engineer", "CEO, Navy Veteran": what else they are
+            last = hit
+            for more in behind[at + 1:]:
+                if plain[last.end:more.start] != " " or more.kind not in ("??", "organisations", "legal forms"):
+                    break
+                last = more
+            its = title[places[hit.start]:places[last.end - 1] + 1]
+            next_one = behind[behind.index(last) + 1] if last is not behind[-1] else None
+            is_of_many = next_one is not None and next_one.kind == "parts" and plain[last.end:next_one.start] == " "            # "Managing Director of the Boston clinic"
+            if of and last is hit and not is_of_many and _THE_HOUSE.search(plain[found.end():hit.start]) and not _A_CLUB.search(plain[hit.start:hit.end]):
+                break
+            is_house = guess and bool(re.search(r"[,(:-]", between)) and any(one.about == "en" for one in own) and not (len(its) <= 5 and its.isupper())
+            whole = title[places[found.start()]:places[last.end - 1] + 1]
+            return whole + ")" * (whole.count("(") - whole.count(")")) if of or is_house else ""           # "CEO, Globex", but not "CEO, MBA"
+        is_ours = is_ours or hit.kind == "ours"
+        of = hit.kind == "at" or bool(_OF.fullmatch(plain[end:hit.end])) or of and hit.kind == "small words"
+        end = hit.end
+    return ""
 
 
 class Wanted(NamedTuple):

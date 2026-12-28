@@ -131,25 +131,25 @@ def settled(html, *people, ours=ACME):
     chosen = shown("team", html, ours)
     found = [one for name, job in people for passage in chosen for one in [proof.prove(passage, name, job, ours)] if one]
     right, torn = settle(found, chosen, ours)
-    return [one.name for one in right], torn
+    return [one.name for one in right], [one.name for one in torn]
 
 
 def test_of_several_chiefs_the_one_of_this_company():
     """The website of a group shows the chiefs of its daughters, each with the same title."""
     ours = ["Acme Power", "acmepower"]
     for picked in (("Dana Cole", "Ann Lee"), ("Ann Lee",), ("Dana Cole",), ("Bo Ray",)):
-        assert settled(GROUP, *((name, "President & CEO") for name in picked), ours=ours) == (["Ann Lee"], False)
+        assert settled(GROUP, *((name, "President & CEO") for name in picked), ours=ours) == (["Ann Lee"], [])
 
 
 def test_where_nothing_says_whose_chief_nobody_can_tell():
     two = cards(("Ann Lee", "President & CEO"), ("Bo Ray", "President & CEO"), ("Dana Cole", "Founder"))
-    assert settled(two, ("Ann Lee", "President & CEO"), ("Dana Cole", "Founder")) == (["Dana Cole"], True)
-    assert settled(cards(("Ann Lee", "CEO"), ("Bo Ray", "Former CEO")), ("Ann Lee", "CEO")) == (["Ann Lee"], False)
+    assert settled(two, ("Ann Lee", "President & CEO"), ("Dana Cole", "Founder")) == (["Dana Cole"], ["Ann Lee", "Bo Ray"])
+    assert settled(cards(("Ann Lee", "CEO"), ("Bo Ray", "Former CEO")), ("Ann Lee", "CEO")) == (["Ann Lee"], [])
 
 
 def test_two_who_say_so_themselves_and_many_managing_directors_are_no_contradiction():
-    assert settled(cards(("Ann Lee", "Co-CEO"), ("Bo Ray", "Co-CEO")), ("Ann Lee", "Co-CEO"), ("Bo Ray", "Co-CEO")) == (["Ann Lee", "Bo Ray"], False)
-    assert settled(cards(("Ann Lee", "Geschäftsführerin"), ("Bo Ray", "Geschäftsführer")), ("Ann Lee", "Geschäftsführerin"), ("Bo Ray", "Geschäftsführer")) == (["Ann Lee", "Bo Ray"], False)
+    assert settled(cards(("Ann Lee", "Co-CEO"), ("Bo Ray", "Co-CEO")), ("Ann Lee", "Co-CEO"), ("Bo Ray", "Co-CEO")) == (["Ann Lee", "Bo Ray"], [])
+    assert settled(cards(("Ann Lee", "Geschäftsführerin"), ("Bo Ray", "Geschäftsführer")), ("Ann Lee", "Geschäftsführerin"), ("Bo Ray", "Geschäftsführer")) == (["Ann Lee", "Bo Ray"], [])
 
 
 # The words of the proof.

@@ -79,5 +79,5 @@ def wire(monkeypatch):
 @pytest.fixture(autouse=True)
 def no_keys(monkeypatch):
     """Whoever runs these tests may have real keys. No test sees them."""
-    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "WHORUNSIT_MODEL", "WHORUNSIT_URL", "WHORUNSIT_KEY", "WHORUNSIT_PRICE", "COMPANIES_HOUSE_KEY"):
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "WHORUNSIT_MODEL", "WHORUNSIT_URL", "WHORUNSIT_KEY", "WHORUNSIT_PRICE", "WHORUNSIT_SECONDS", "COMPANIES_HOUSE_KEY"):
         monkeypatch.delenv(name, raising=False)

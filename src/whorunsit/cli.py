@@ -7,21 +7,25 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import math
+import os
 import sys
 import traceback
 from collections.abc import Sequence
+from contextlib import suppress
 from typing import TextIO
 
-from . import __version__, batch, mcp
+from . import __version__, batch, mcp, titles
 from .cache import Kept
-from .find import Answer, NotAWebsite, whorunsit
+from .find import Answer, NotAWebsite, Reads, whorunsit
 from .model import Model
 from .post import MAX_CENTS
 from .web import REASONS, Page, Reader
 
 SOMEBODY, NOBODY, WRONG_INPUT, COULD_NOT_LOOK = range(4)            # the exit codes
+STOPPED, NOBODY_READS = 130, 141                                    # and two that a shell expects: after Ctrl-C, and when `| head` has had enough
 
 _USAGE = """whorunsit WEBSITE [--company NAME] [--country LAND] [--json] [-v] [options]
        whorunsit --csv FILE [--out FILE] [--at-once N] [options]
@@ -36,10 +40,14 @@ environment:
                      on this computer: http://localhost:11434/v1 . Needs
                      WHORUNSIT_MODEL; WHORUNSIT_KEY and WHORUNSIT_PRICE
                      (dollars per million tokens, 0.30/2.50) if it has them
+  WHORUNSIT_SECONDS  how long one answer of the model may take: 60, and 300 for a
+                     model on this computer, when you do not say otherwise
 Without a model fixed rules read the pages. They find about half as many people, and
 call nobody more than "likely" unless an official register names them.
 
-Exit code: 0 somebody, 1 nobody, 2 wrong input, 3 could not look."""
+Exit code: 0 somebody, 1 nobody, 2 wrong input, 3 could not look. With --csv: 0 when
+every row has its answer, whatever it is, 3 when the table had to stop before."""
+AT_ONCE = 8
 _HINT = "Only fixed rules have read the pages. A small language model finds more: set GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY or WHORUNSIT_URL."
 
 
@@ -52,27 +60,48 @@ def main(arguments: Sequence[str] | None = None) -> int:
     asked = parser.parse_args(arguments)
     if (bool(asked.website) + bool(asked.csv) + asked.mcp) != 1:
         parser.error("give one website, or --csv with a file of them, or --mcp")
+    if not asked.website and (asked.json or asked.company or asked.country):
+        parser.error("--json, --company and --country go with one website. In a table company and country are columns")
+    if not asked.csv and (asked.out or asked.at_once):
+        parser.error("--out and --at-once go with --csv")
+    try:
+        code = _answer(asked)
+        sys.stdout.flush()                              # now we hear it when nobody reads, and not only when Python ends
+        return code
+    except (NotAWebsite, batch.Wrong) as wrong:
+        return _wrong(wrong)
+    except KeyboardInterrupt:
+        return STOPPED
+    except BrokenPipeError:
+        with suppress(OSError, ValueError):             # what is still to be written goes nowhere, or Python complains about it at its end
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return NOBODY_READS
+    except Exception as trouble:  # noqa: BLE001  (a mistake of ours: Python would end with 1, and that means "nobody")
+        if isinstance(trouble, OSError) and trouble.filename:
+            return _wrong(ValueError(f"{trouble.filename} cannot be used: {trouble.strerror}"))
+        if isinstance(trouble, OSError) and trouble.errno in (errno.ENOSPC, errno.EFBIG, errno.EIO, getattr(errno, "EDQUOT", errno.ENOSPC)):
+            _say(f"whorunsit: the answer cannot be written: {trouble.strerror}", sys.stderr)
+            with suppress(OSError, ValueError):
+                os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            return COULD_NOT_LOOK
+        traceback.print_exc()
+        return COULD_NOT_LOOK
+
+
+def _answer(asked: argparse.Namespace) -> int:
     try:
         model = None if asked.no_model else Model.from_env()
     except ValueError as wrong:
         return _wrong(wrong)
     reader = _Noting(Kept(asked.cache) if asked.cache else Reader(), asked.v)
     options = {"reader": reader, "model": model, "register": not asked.no_register, "max_cents": asked.max_cents}
-    try:
-        if asked.mcp:
-            return mcp.serve(sys.stdin, sys.stdout, options)
-        if asked.csv:
-            return batch.run(asked.csv, asked.out, asked.at_once, options)
-        answer = whorunsit(" ".join(asked.website), asked.company, country=asked.country or "", **options)
-    except NotAWebsite as wrong:
-        return _wrong(wrong)
-    except batch.Wrong as wrong:
-        return _wrong(wrong)
-    except KeyboardInterrupt:
-        return 130                                      # what a shell expects after Ctrl-C
-    except Exception:  # noqa: BLE001  (a mistake of ours: Python would end with 1, and that means "nobody")
-        traceback.print_exc()
-        return COULD_NOT_LOOK
+    if asked.mcp:
+        if hasattr(sys.stdin, "reconfigure"):
+            sys.stdin.reconfigure(encoding="utf-8", errors="replace")           # the protocol speaks nothing else, whatever the terminal does
+        return mcp.serve(sys.stdin, sys.stdout, options)
+    if asked.csv:
+        return batch.run(asked.csv, asked.out, asked.at_once or AT_ONCE, options)
+    answer = whorunsit(" ".join(asked.website), asked.company, country=asked.country or "", **options)
     could_look = reader.got or not reader.asked
     if asked.json:
         print(json.dumps(answer.as_dict()))
@@ -96,11 +125,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print one JSON object and nothing else")
     parser.add_argument("--csv", metavar="FILE", help="many at once: a table with a column `website`, and `company` and `country` if you have them")
     parser.add_argument("--out", metavar="FILE", help="where the answers go (default: the terminal). What is in there already is not asked again")
-    parser.add_argument("--at-once", metavar="N", type=_threads, default=8, help="how many websites are read at the same time (default 8)")
+    parser.add_argument("--at-once", metavar="N", type=_threads, help=f"how many websites are read at the same time (default {AT_ONCE})")
     parser.add_argument("--mcp", action="store_true", help="answer an AI assistant over the Model Context Protocol, on stdin and stdout")
     parser.add_argument("--no-model", action="store_true", help="do not ask a model, even with a key for it")
     parser.add_argument("--no-register", action="store_true", help="do not ask official company registers")
-    parser.add_argument("--max-cents", metavar="N", type=_cents, default=MAX_CENTS, help=f"never spend more than this on one company (default {MAX_CENTS:g})")
+    parser.add_argument("--max-cents", metavar="N", type=_cents, default=MAX_CENTS, help=f"never spend more than this on one company (default {MAX_CENTS:g}). It needs a price: with WHORUNSIT_URL also give WHORUNSIT_PRICE")
     parser.add_argument("--cache", metavar="DIR", help="keep the pages that were read in this folder for a week, so that nobody is asked twice; older ones are deleted at the next start")
     parser.add_argument("-v", action="store_true", help="say which pages are read")
     parser.add_argument("--version", action="version", version=f"whorunsit {__version__}")
@@ -126,7 +155,7 @@ def _threads(typed: str) -> int:
 class _Noting:
     """A reader that remembers whether it could read anything at all, and with -v says what it reads."""
 
-    def __init__(self, reader: Reader | Kept, aloud: bool) -> None:
+    def __init__(self, reader: Reads, aloud: bool) -> None:
         self.reader, self.aloud, self.asked, self.got = reader, aloud, 0, 0
 
     def get(self, url: str) -> Page:
@@ -141,9 +170,12 @@ class _Noting:
 # What a person sees.
 
 def _show(answer: Answer, model: Model | None) -> None:
-    _say(f"{answer.name}, {answer.job}" if answer.job else answer.name)
+    by_law = answer.job and not titles.posts(answer.job)                # "Represented by" is a word of the law, and no title
+    _say(f'{answer.name} ("{answer.job}")' if by_law else f"{answer.name}, {answer.job}" if answer.job else answer.name)
     for page in answer.pages:
         _say(f'{page.url}: "{page.words}"' if page.words else page.url, indent="  ")
+    if answer.profile:
+        _say(f"{answer.profile} (linked by that page)", indent="  ")
     _say(f"{answer.level}{f' ({answer.but})' if answer.but else ''}. {_bill(answer, model)}", indent="  ")
     for one in answer.others[:3]:
         _say(f"or {one.name}{f', {one.job}' if one.job else ''}", indent="  ")

@@ -14,11 +14,12 @@ from .removed import registrable
 from .titles import slug
 from .web import Page
 
+MOST_LETTERS = 8_000_000                    # of one website, as `Sheet.size` counts them. An ordinary one has less than a million
 AN_OLD_ARTICLE = timedelta(days=400)        # of their own news: later somebody else may have come
 _REFRESH = re.compile(r"<meta[^>]{0,80}http-equiv=[\"']?refresh[\"']?[^>]{0,80}url=[\"']?([^\"'>\s]{1,300})", re.I)
 _FILLER = re.compile(r"\blorem ipsum\b|\bdolor sit amet\b|\bconsectetu\w+ adipis\w+|\b(?:name surname|john doe|jane doe|your name here)\b", re.I)
 _NO_NUMBER = re.compile(r"(?<!\d)(?:\(?000\)?[ .-]{1,9}(?:000|111|123)[ .-]{1,9}\d{3,4}|\(?123\)?[ .-]{0,9}456[ .-]{0,9}7890|\+?1?[ .-]{0,9}\(?555\)?[ .-]{1,9}555[ .-]{1,9}5555)(?!\d)")
-_MAPS = re.compile(r"^\s*sitemap:\s*(https?://\S+)", re.I | re.M)
+_MAPS = re.compile(r"^[^\S\n]*sitemap:\s*(https?://\S+)", re.I | re.M)      # within its line: from each of many empty lines \s* would run to the end
 _DATED = re.compile(r'"date(?:Modified|Published)"\s*:\s*"((?:19|20)\d\d-\d\d-\d\d)')
 _IN_ADDRESS = re.compile(r"/(20\d\d)[/-](\d\d)(?:[/-](\d\d))?(?:/|-|$)")
 
@@ -31,6 +32,7 @@ class Reading:
         self.days: dict[str, str] = {}                          # address: the day a page gives as its own
         self.found: list[Excerpt] = []
         self._seen: set[int] = set()
+        self._letters = 0
         sheet = read(front.text)
         onward = _REFRESH.search(front.text[:20_000]) if len(sheet.lines) < 25 else None
         if onward:
@@ -49,7 +51,7 @@ class Reading:
 
     def _walk(self, tour: pages.Tour, get: Callable[[str], Page]) -> None:
         asked = 1
-        while asked < pages.MOST_PAGES:
+        while asked < pages.MOST_PAGES and self._letters < MOST_LETTERS:
             known = evidence.named_chief(self.found)
             onward = tour.next(least=40 if known else 1)
             if onward is None or (not known and onward[2] < 40):
@@ -80,6 +82,7 @@ class Reading:
                 tour.see(page.url, sheet, kind)
 
     def _take(self, kind: str, url: str, text: str, sheet: Sheet) -> bool:
+        self._letters += sheet.size
         same = hash(tuple(sheet.lines))
         if same in self._seen or never_filled_in(sheet):
             return False                    # the front page once more

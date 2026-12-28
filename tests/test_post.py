@@ -166,6 +166,23 @@ def test_after_a_wrong_key_nobody_is_asked_again(wire, acme, status, asks_again)
     assert len(acme.troubles) == 1          # and it is said once
 
 
+@pytest.mark.parametrize("status, seen", [(200, 200), (400, 400), (402, 402), (429, 429), (503, 503)])
+def test_whoever_asks_for_many_can_see_what_was_said(wire, acme, status, seen):
+    assert acme.status is None
+    wire.says({"cents": 0.1}, status, Retry_After="90")
+    ask(acme)
+    assert (acme.status, acme.wait, acme.paying_from(Purse(2.0)).status) == (seen, "90", None)
+    assert ask(acme.paying_from(Purse(0))) == {} and acme.paying_from(Purse(0)).status is None
+
+
+def test_a_key_that_is_none_is_not_cut_out_of_every_word(wire):
+    """People type "no" for a model at home that wants none, and read "Acme can...t be reached"."""
+    wire.before = ConnectionRefusedError(111, "Connection refused")
+    service = Service("Acme", "no")
+    ask(service)
+    assert service.troubles == ["Acme cannot be reached: Connection refused"]
+
+
 # What is not known costs the most it can.
 
 def broken_tls():

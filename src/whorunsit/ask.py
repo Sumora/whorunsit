@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from .evidence import Excerpt
+from .words import fold
 
 WHO = """You read excerpts from one company's own website and list the people who may be the ones running THIS company today.
 Each excerpt has a number, the kind of page, the heading it stands under, then its lines divided by |.
@@ -95,11 +96,12 @@ def last(website: str, company: str, front: Sequence[str], claim: Claim, some: S
 
 
 def mistake(text: str) -> str | None:
-    """What speaks against the claim, "" for nothing; None when it is no answer."""
-    for word in re.findall(r"[A-Z]{4,}", text):
-        if word in MISTAKES:
-            return MISTAKES[word]
-        if word == "NOTHING":
+    """What speaks against the claim, "" for nothing; None when it is no answer. The word stands at the head of a line: "It is no TEMPLATE" is not one of them."""
+    for line in text.splitlines():
+        word = re.match(r"[\W\d_]*(?:(?:the )?answer(?: is|:)\W*)?([a-z]+)", line, re.I)
+        if word and word[1].upper() in MISTAKES:
+            return MISTAKES[word[1].upper()]
+        if word and word[1].upper() == "NOTHING":
             return ""
     return None
 
@@ -128,12 +130,15 @@ def picked(text: str, most: int) -> list[Claim] | None:
     return found if whole else None
 
 
-def doubted(text: str) -> Doubt | None:
-    """The sceptic's line; None when there is none."""
+def doubted(text: str, name: str = "") -> Doubt | None:
+    """The sceptic's line; None when there is none. Is it a person? One answer in a hundred gives the name itself in the place of the yes; anything else, such as NEIN, is none."""
     for line in reversed(text.replace("```", "").splitlines()):
-        parts = [part.strip(" *`\".") for part in line.split(";")]
+        parts = [part.strip(" *`\".") for part in re.sub(r"^\W*(?:\d+[.)]\s*)?(?:(?:answer|person)\s*:)?\W*", "", line, flags=re.I).split(";")]
+        if len(parts) == 6 and parts[0].rstrip("]").upper() not in ("YES", "NO") and fold(parts[0]) != fold(name):
+            continue                    # "JA", "TRUE": no answer that we can read, and that is said
+        parts[0] = parts[0].rstrip("]")
         if len(parts) == 6 and (sure := re.fullmatch(r"(\d{1,3})\s?%?", parts[5])):
             above = "" if parts[4].upper() in ("NO", "NONE", "NOBODY", "") else parts[4]
             now = "YES" if parts[3].upper() == "NOW" else parts[3].upper()          # small models take the heading for the answer
-            return Doubt(parts[0].upper() != "NO", parts[1].upper(), parts[2].upper(), now, above, min(100, int(sure[1])))
+            return Doubt(parts[0].upper() == "YES" or bool(name) and fold(parts[0]) == fold(name), parts[1].upper(), parts[2].upper(), now, above, min(100, int(sure[1])))
     return None

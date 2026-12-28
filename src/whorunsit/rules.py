@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator, Sequence
+from functools import lru_cache
 
 from . import names, titles
 from .passages import BY_LAW, Passage, person_in
 from .proof import Found, prove
-from .words import WORD, find, fold, fold_with_places
+from .words import WORD, find, fold, fold_with_places, listed
 
 _PAGES = ("team", "law", "about", "home")
 _NEXT = re.compile(r"\s*(?:[,|/&;]|\b(?:und|and|et|y|e|og|och|en|i|a|ir|un|si|и|та|και)\b)\s*")
@@ -32,7 +33,7 @@ def clear(passages: Sequence[Passage], ours: Sequence[str], want: titles.Wanted 
             says_ours = any(len(name) > 3 and fold(name) in fold(one.title) for name in ours)
             under_ours = bool(find(fold(passage.head), "our own people"))
             like_the_others = passage.who and (under_ours or passage.among_others)
-            is_somebody = names.is_known(one.name) or (not _is_a_company(one, ours) and (like_the_others or passage.kind == "law" and f"{job}:" in passage.text.replace(" :", ":")))
+            is_somebody = names.is_known(one.name) and not re.search(r"\bpartita iva\b", fold(one.name)) or (not _is_a_company(one, ours) and not _is_a_label(one.name) and (like_the_others or passage.kind == "law" and f"{job}:" in passage.text.replace(" :", ":")))
             # Customers speak on a front page, so there something has to say that somebody is one of ours.
             at_home = passage.kind != "home" or under_ours or says_ours or WORD.findall(fold(one.name))[-1] in fold(" ".join(ours))
             if is_somebody and at_home and (says_ours or not passage.others):
@@ -43,7 +44,23 @@ def clear(passages: Sequence[Passage], ours: Sequence[str], want: titles.Wanted 
 def _is_a_company(one: Found, ours: Sequence[str]) -> bool:
     """"Publisher: Acme Foods, a limited company" has the shape of a name."""
     behind = one.passage.text.partition(one.name)[2][:60]
-    return any(titles.slug(one.name).startswith(titles.slug(name)[:5]) for name in ours) or bool(find(fold(behind), "legal forms", "organisations"))
+    return any(titles.slug(one.name).startswith(titles.slug(name)[:5]) or titles.slug(name) in map(titles.slug, one.name.split()) for name in ours) or bool(find(fold(behind), "legal forms", "organisations"))
+
+
+#: What legal pages write with capitals: "Numéro de TVA", "Partita Iva", "Kapitał Zakładowy".
+_LABELS = re.compile(r"\b(?:numero|numer|nummer|number|code|codice|codigo|registr[eo]|register|partita|raison|razon|ragione|vat|tva|iva|btw|mva|ust|mwst|siret|siren|rcs|naf|ape|postale?|capital|kapital|siege|sede|siedziba|sidlo|cislo|szam|"
+                     r"cegjegyzek|nip|regon|krs|oib|cif|nif|cnpj|telephone|telefon\w?|phone|fax|e?mail|adresse?|address|direccion|indirizzo|website|webseite|internet|datenschutz|privacy|cookies?|copyright|gesmbh|filial\w*|consiliul\w*)\b")
+
+
+@lru_cache(maxsize=1)
+def _words_of_a_menu() -> frozenset[str]:
+    return frozenset(word for kind in ("team", "order", "about", "law", "contact", "news") for phrase in listed(f"page {kind}") for word in phrase.split() if len(word) > 4)
+
+
+def _is_a_label(name: str) -> bool:
+    """Two words with capitals of which neither is a first name we know: on a legal page and in a menu that is mostly no person, "Zarząd Przedsiębiorstwa", "Improving Lives"."""
+    words = WORD.findall(fold(name))
+    return bool(_LABELS.search(fold(name))) or not _words_of_a_menu().isdisjoint(words) or bool(re.fullmatch(r"[a-z]{4,}ing", words[0]))
 
 
 def _named(passage: Passage, ours: Sequence[str]) -> Iterator[tuple[str, str]]:
@@ -52,8 +69,8 @@ def _named(passage: Passage, ours: Sequence[str]) -> Iterator[tuple[str, str]]:
         name = person_in(passage.who)
         yield from ((name, line) for line in passage.lines if name and titles.posts(line))
     elif passage.everybody:
-        jobs = "".join(passage.lines[0][hit.start:hit.end] for hit in find(fold(passage.lines[0]), *titles.RUNS)[:1])
-        yield from ((person_in(line), jobs) for line in passage.lines[1:] if person_in(line))
+        job = "".join(passage.lines[0][hit.start:hit.end] for hit in find(fold(passage.lines[0]), *titles.RUNS)[:1])
+        yield from ((person_in(line), job) for line in passage.lines[1:] if person_in(line))
     elif passage.kind == "law":
         for at, line in enumerate(passage.lines):
             yield from _by_law(passage.lines, at, line)

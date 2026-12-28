@@ -6,6 +6,7 @@ import pytest
 from conftest import KEY
 
 from whorunsit import model as module
+from whorunsit import post
 from whorunsit.model import LONGEST, MODELS, Model
 from whorunsit.post import Purse
 
@@ -147,7 +148,65 @@ def test_a_service_with_a_key_and_a_price(wire):
     assert wire.asked[0][1]["Authorization"] == f"Bearer {KEY}" and model.purse.spent == pytest.approx(0.055) and model.priced
 
 
-@pytest.mark.parametrize("change, says", [({"WHORUNSIT_MODEL": ""}, "needs WHORUNSIT_MODEL"), ({"WHORUNSIT_URL": "ftp://x"}, "is no address"), ({"WHORUNSIT_URL": "https://"}, "is no address"), ({"WHORUNSIT_PRICE": "cheap"}, "0.30/2.50"),
+@pytest.mark.parametrize("url, seconds", [("http://localhost:11434/v1", 300), ("localhost:11434/v1", 300), ("http://127.0.0.1/v1", 300), ("http://[::1]:1/v1", 300), ("192.168.1.5:11434/v1", 60), ("https://api.example.com/v1", 60)])
+def test_a_model_on_this_computer_gets_time_to_wake_up(wire, monkeypatch, url, seconds):
+    """The first question makes it load itself from the disk. After sixty seconds nobody listened any more, for every website of a table."""
+    given, connect = [], wire.connect
+    monkeypatch.setattr(post, "_connect", lambda host, left, is_open=False: given.append(left) or connect(host, left, is_open))
+    wire.says(chat(ANN))
+    for environment, wanted in (({}, seconds), ({"WHORUNSIT_SECONDS": "7"}, 7)):
+        assert Model.from_env({"WHORUNSIT_URL": url, "WHORUNSIT_MODEL": "small", **environment}).ask("s", PAGE) == ANN
+        assert wanted - 2 < given.pop() <= wanted
+
+
+def test_any_model_may_be_given_more_time():
+    assert Model.from_env({"GEMINI_API_KEY": KEY, "WHORUNSIT_SECONDS": "120"}).seconds == 120
+    assert Model.from_env({"GEMINI_API_KEY": KEY}).seconds is None
+
+
+@pytest.mark.parametrize("url, address, is_open", [
+    ("localhost:11434/v1", "localhost:11434/v1/chat/completions", True), ("192.168.1.5:11434/v1", "192.168.1.5:11434/v1/chat/completions", True), ("[::1]:11434/v1", "[::1]:11434/v1/chat/completions", True),
+    ("ollama:11434/v1", "ollama:11434/v1/chat/completions", True), ("api.example.com/v1", "api.example.com/v1/chat/completions", False), ("8.8.8.8/v1", "8.8.8.8/v1/chat/completions", False),
+    ("https://acme.example.com/openai/deployments/small/chat/completions?api-version=2024-10-21", "acme.example.com/openai/deployments/small/chat/completions?api-version=2024-10-21", False),
+    ("https://acme.example.com/v1/?a=b", "acme.example.com/v1/chat/completions?a=b", False)])
+def test_an_address_as_people_type_it(wire, monkeypatch, url, address, is_open):
+    """At home nobody has a certificate; and what stands behind the question mark was thrown away without a word."""
+    lines, connect = [], wire.connect
+    monkeypatch.setattr(post, "_connect", lambda host, seconds, is_open=False: lines.append(is_open) or connect(host, seconds, is_open))
+    wire.says(chat(ANN))
+    assert Model("small", url=url).ask("s", PAGE) == ANN
+    assert (wire.asked[0][0], lines) == (address, [is_open])
+
+
+@pytest.mark.parametrize("error", [{"message": "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.", "code": "unsupported_parameter"},
+                                   {"message": "Unsupported value: 'temperature' does not support 0 with this model.", "code": 400}])
+def test_a_service_that_wants_the_newer_form(wire, error):
+    wire.says({"error": error}, 400)
+    wire.says(chat(ANN))
+    model = Model.from_env(HOME)
+    other = model.paying_from(Purse(2.0))
+    assert (model.ask("s", PAGE), model.troubles, other.ask("s", PAGE)) == (ANN, [], ANN)
+    older, newer, again = (body for _, _, body in wire.asked)               # and from then on it is asked so at once
+    assert older["max_tokens"] == newer["max_completion_tokens"] == 2000 and newer == again and not {"max_tokens", "temperature"} & set(newer)
+
+
+def test_a_service_that_wants_something_else(wire):
+    wire.says({"error": {"code": "unsupported_country"}}, 400)
+    model = Model.from_env(HOME)
+    assert model.ask("s", PAGE) is None and model.troubles == ["localhost did not take the question (400 unsupported_country)"] and len(wire.asked) == 2
+    assert "max_tokens" in model._provider.question("small", "s", PAGE)
+
+
+@pytest.mark.parametrize("url, hint", [("http://localhost:11434", True), ("http://localhost:11434/v1", False), ("https://api.example.com/openai/v1beta", False)])
+def test_an_address_that_lacks_its_end(wire, url, hint):
+    wire.says({}, 404)
+    model = Model("small", url=url)
+    assert model.ask("s", PAGE) is None and model.ask("s", PAGE) is None
+    assert len(model.troubles) == 1 and ("want /v1 at the end of WHORUNSIT_URL" in model.troubles[0]) is hint
+
+
+@pytest.mark.parametrize("change, says", [({"WHORUNSIT_SECONDS": "long"}, "such as 120"), ({"WHORUNSIT_SECONDS": "0"}, "such as 120"), ({"WHORUNSIT_SECONDS": "inf"}, "such as 120"),
+                                          ({"WHORUNSIT_URL": "192.168.1.5/v1", "WHORUNSIT_KEY": KEY}, "open line"), ({"WHORUNSIT_MODEL": ""}, "needs WHORUNSIT_MODEL"), ({"WHORUNSIT_URL": "ftp://x"}, "is no address"), ({"WHORUNSIT_URL": "https://"}, "is no address"), ({"WHORUNSIT_PRICE": "cheap"}, "0.30/2.50"),
                                           ({"WHORUNSIT_URL": "http://api.example.com/v1", "WHORUNSIT_KEY": KEY}, "open line")])
 def test_a_service_that_cannot_be_had(change, says):
     with pytest.raises(ValueError, match=re.escape(says)) as no:

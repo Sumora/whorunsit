@@ -1,4 +1,5 @@
 """How a blind test is counted."""
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -36,6 +37,14 @@ def test_from_a_table_to_a_number(tmp_path):
     assert run("count", "a.csv", "r1", "r2").startswith("sure: 1 right of 2 = 50.0 of 100")
 
 
-def test_the_published_tables_hold_no_names():
-    for file in BENCH.glob("test*.csv"):
-        assert file.read_text(encoding="utf-8").splitlines()[0] == "website,country,list,size,read,level,result", file.name
+def test_the_published_tables_have_no_column_for_a_name():
+    """And a website that is a person's full name stands there as a fingerprint, in every table."""
+    clear, hashed = set(), set()
+    for file in (*BENCH.glob("test*.csv"), BENCH / "open200.csv", BENCH / "thrown_out.csv"):
+        head, *rows = file.read_text(encoding="utf-8").splitlines()
+        assert head == ("website,reason" if file.stem == "thrown_out" else "website,country,list,size,somebody says who runs it,where" if file.stem == "open200" else "website,country,list,size,read,level,result"), file.name
+        for row in rows:
+            website = row.partition(",")[0]
+            (hashed if website.startswith("sha256:") else clear).add(website)
+    assert len(hashed) >= 55 and all(len(one) == 23 for one in hashed)
+    assert not hashed & {"sha256:" + hashlib.sha256(one.encode()).hexdigest()[:16] for one in clear}

@@ -8,7 +8,7 @@ one host, and opens neither LinkedIn nor pages to sign in. It keeps no cookies a
 
 Careful: it opens public websites only. Every address behind a name is checked, the connection goes to the very
 address that was checked, and a redirect is treated like a new address. Size and time have limits: no page takes longer
-than PAGE_SECONDS, and the tour of one website is a dozen pages.
+than PAGE_SECONDS, and all pages of one website together (`one_website`) no longer than SITE_SECONDS.
 
 What a page says is none of its business. Whatever has a `get(url)` that gives a `Page` can take its place.
 """
@@ -39,13 +39,14 @@ from .robots import Rules
 USER_AGENT = "Mozilla/5.0 (compatible; whorunsit/0.1; +https://pypi.org/project/whorunsit/)"
 ROBOT = "whorunsit"               # the name we listen to in a robots.txt
 
-PAUSE = 0.5                         # seconds between two requests to one host, at least
+PAUSE = 0.5                         # seconds between two requests to one website, at least
 LONGEST_PAUSE = 5.0                 # a robots.txt may ask for a longer one ("Crawl-delay"); up to this we wait
 PAGES_OF_A_SLOW_SITE = 3            # where it asks for still more, we read so many pages and leave
 ROBOTS_SECONDS = 24 * 3600.0        # a robots.txt is asked for once; only a program that runs for days asks again
 NOT_NOW_SECONDS = 600.0             # a site that cannot answer, or says we ask too often, is left alone for so long
 CONNECTION_SECONDS = 12.0           # until a connection stands, and the longest silence after that
 PAGE_SECONDS = 25.0                 # one page in all: robots.txt, pauses, redirects, the last byte
+SITE_SECONDS = 60.0                 # one website in all; then what was read has to do
 PAGE_BYTES = 3_000_000              # after unpacking
 ROBOTS_BYTES = 500_000              # what stands further down in a robots.txt is not read
 REDIRECTS = 5
@@ -96,12 +97,31 @@ class _Site:
     no: tuple[str, str] | None = None       # reason and note, while the site is left alone
     ask_again: float = -math.inf            # when robots.txt is due
     last_request: float = -math.inf
-    pages: int = 0                          # counted only where a very long pause is wanted
     lock: threading.Lock = field(default_factory=threading.Lock)        # held while somebody asks for robots.txt
 
 
 _SITES: dict[str, _Site] = {}
 _LOCK = threading.Lock()
+
+
+class _Clock(threading.local):
+    """Each thread reads one website at a time."""
+    ends = math.inf                         # when the time of this website is over
+    last = -math.inf                        # when this thread has last asked anybody for anything
+    pages = 0                               # of a slow website, for this one question
+
+
+_CLOCK = _Clock()
+
+
+@contextmanager
+def one_website() -> Iterator[None]:
+    """What this thread reads in here belongs to one website, and all of it together gets SITE_SECONDS."""
+    _CLOCK.ends, _CLOCK.pages = time.monotonic() + SITE_SECONDS, 0
+    try:
+        yield
+    finally:
+        _CLOCK.ends = math.inf
 
 
 class Reader:
@@ -115,16 +135,18 @@ class Reader:
 
     def get(self, url: str) -> Page:
         """Read one page. Never raises: when there is no page, `reason` says why."""
-        at, status, until = str(url), 0, time.monotonic() + PAGE_SECONDS
+        at, status, until, english = str(url), 0, min(time.monotonic() + PAGE_SECONDS, _CLOCK.ends), True
         try:
-            for _ in range(REDIRECTS + 1):
+            for step in range(REDIRECTS + 1):
                 status, address = 0, _address(at)
                 at = address.url
                 if address.path == "/robots.txt":
                     return self._robots(address, until)
-                self._may_we(address, until)
-                with self._request(address, until) as answer:
+                until = self._wait_our_turn(address.host, self._may_we(address, until))
+                with self._request(address, until, english) as answer:
                     status, onward = answer.status, _onward(answer, at)
+                    if status == 404 and step and english and _address(str(url)).path == "/":
+                        onward, english = str(url), False       # sent to a page in English that is not there: then in the language of the house
                     if status == 429:
                         site = self._site(address.host)
                         site.no, site.ask_again = ("refused", "the site says that we ask too often"), time.monotonic() + NOT_NOW_SECONDS
@@ -133,6 +155,8 @@ class Reader:
                 at = onward
             raise _No("not a page", f"it sends us on more than {REDIRECTS} times")
         except Exception as trouble:  # noqa: BLE001  (this is the promise: a reason, never an exception)
+            if isinstance(trouble, TimeoutError) and time.monotonic() >= _CLOCK.ends:
+                return Page(at, status, "", "too slow", f"a website gets {SITE_SECONDS:g} seconds in all, and they are over")
             return Page(at, status, "", *_why(trouble))
 
     def _robots(self, address: _Address, until: float) -> Page:
@@ -151,28 +175,32 @@ class Reader:
                 del self._sites[next(iter(self._sites))]
             return self._sites.setdefault(host, _Site())
 
-    def _may_we(self, address: _Address, until: float) -> None:
-        """Raises when the site does not want us on this page."""
+    def _may_we(self, address: _Address, until: float) -> float:
+        """Raises when the site does not want us on this page. Gives the end of its time, see `_wait_our_turn`."""
         site = self._site(address.host)
         with site.lock:
             if time.monotonic() >= site.ask_again:
-                self._read_robots(site, address, until)
+                until = self._read_robots(site, address, until)
         if site.no:
             raise _No(*site.no)
         if not site.rules.allow(address.path):
             raise _No("robots", "its robots.txt asks us not to read this page")
         if site.rules.delay > LONGEST_PAUSE:
-            with _LOCK:
-                site.pages += 1
-            if site.pages > PAGES_OF_A_SLOW_SITE:
+            _CLOCK.pages += 1
+            if _CLOCK.pages > PAGES_OF_A_SLOW_SITE:
                 raise _No("robots", f"its robots.txt wants {site.rules.delay:g} seconds between two pages, so we read {PAGES_OF_A_SLOW_SITE} and no more")
+        return until
 
-    def _read_robots(self, site: _Site, address: _Address, until: float) -> None:
+    def _read_robots(self, site: _Site, address: _Address, until: float) -> float:
         """RFC 9309: no such file (any 4xx) allows everything, a server that cannot answer allows nothing for now."""
         at, text, not_now = f"{address.scheme}://{address.host}/robots.txt", "", False
         for _ in range(REDIRECTS + 1):
-            with self._request(_address(at), until) as answer:
+            there = _address(at)
+            until = self._wait_our_turn(there.host, until)
+            with self._request(there, until) as answer:
                 at = _onward(answer, at)
+                if at and not _address(at).path.partition("?")[0].endswith("/robots.txt"):
+                    break                   # to a page: nobody has asked its website yet whether we may, so this counts as "no such file"
                 if not at:
                     not_now = answer.status >= 500 or answer.status == 429      # "too many requests" is no invitation either
                     if answer.status == 200:
@@ -181,24 +209,28 @@ class Reader:
         site.rules, site.robots = Rules(text, ROBOT), text
         site.no = ("robots", "its robots.txt cannot be read at the moment, and without it we do not go on") if not_now else None
         site.ask_again = time.monotonic() + (NOT_NOW_SECONDS if not_now else ROBOTS_SECONDS)
+        return until
 
-    def _wait_our_turn(self, host: str, until: float) -> None:
-        """Leave a pause since the last request to this host, whichever thread it came from."""
-        site = self._site(host)
+    def _wait_our_turn(self, host: str, until: float) -> float:
+        """Leave a pause since the last request to this website, whichever thread it came from. How long we stood behind other threads of ours is not
+        the website's time, so its end moves by that much. Gives the new one."""
+        pause, website = max(PAUSE, min(self._site(host).rules.delay, LONGEST_PAUSE)), self._site(registrable(host))
         with _LOCK:
             now = time.monotonic()
-            turn = max(now, site.last_request + max(PAUSE, min(site.rules.delay, LONGEST_PAUSE)))
-            if turn >= until:
+            alone, turn = max(now, _CLOCK.last + pause), max(now, website.last_request + pause)
+            if alone >= until:
                 raise TimeoutError
-            site.last_request = turn
+            website.last_request = _CLOCK.last = turn
         time.sleep(turn - now)
+        behind = max(0.0, turn - alone)
+        _CLOCK.ends += behind
+        return until + behind
 
     # The wire.
 
     @contextmanager
-    def _request(self, address: _Address, until: float) -> Iterator[HTTPResponse]:
+    def _request(self, address: _Address, until: float, english: bool = True) -> Iterator[HTTPResponse]:
         """Ask for one address. Gives the answer as soon as its first lines are there; the body is still to be read."""
-        self._wait_our_turn(address.host, until)
         try:
             connection = self._connect(address, min(until, time.monotonic() + CONNECTION_SECONDS))
         except TimeoutError:
@@ -208,7 +240,7 @@ class Reader:
         with connection:
             wire = _Wire(connection, until)
             wire.send(f"GET {address.path} HTTP/1.1\r\nHost: {address.host}\r\nUser-Agent: {USER_AGENT}\r\n"
-                      "Accept: text/html,application/xhtml+xml,*/*;q=0.5\r\nAccept-Language: en,*;q=0.5\r\n"
+                      "Accept: text/html,application/xhtml+xml,*/*;q=0.5\r\n" + ("Accept-Language: en,*;q=0.5\r\n" if english else "") +
                       "Accept-Encoding: gzip, deflate\r\nConnection: close\r\n\r\n")
             with HTTPResponse(wire, method="GET") as answer:        # type: ignore[arg-type]  # of a socket it wants only makefile()
                 answer.begin()
@@ -311,6 +343,7 @@ def _trusted() -> ssl.SSLContext:
     """TLS with the certificates this computer trusts. Python from python.org has none on a Mac until somebody
     installs them; the list of the system does as well."""
     context, folder = ssl.create_default_context(), ssl.get_default_verify_paths().capath
+    context.set_alpn_protocols(["http/1.1"])        # as Python's own library says it; some servers let nobody in who does not
     if context.cert_store_stats()["x509_ca"] or folder and any(name.endswith(".0") for name in os.listdir(folder)):
         return context
     for path in CERTIFICATES:
@@ -345,6 +378,21 @@ def network_name(host: str) -> str:
         return ""
     labels = unicodedata.normalize("NFKC", host).lower().replace("。", ".").rstrip(".").split(".")
     return ".".join(label if label.isascii() else "xn--" + label.encode("punycode").decode("ascii") for label in labels)
+
+
+#: Nobody can register `co.uk`, so with `acme.co.uk` three words count.
+_SHARED = re.compile("ac|com?|edu|gob?|gou?v|gv|id|ltd|me|mil|net?|nom|org?|plc|sch")
+
+
+def registrable(website: str) -> str:
+    """The domain a company has registered: `https://www.acme.co.uk/team` -> `acme.co.uk`."""
+    try:
+        host = network_name(urlsplit(website if "//" in website else f"//{website}").hostname or "")
+    except ValueError:
+        return ""
+    labels = host.removeprefix("www.").split(".")
+    three = len(labels) > 2 and len(labels[-1]) == 2 and _SHARED.fullmatch(labels[-2])
+    return ".".join(labels[-3 if three else -2:])
 
 
 def _address(url: str) -> _Address:
@@ -441,7 +489,7 @@ def _body(answer: HTTPResponse, limit: int, cut: bool = False) -> bytes:
 _ALPHABETS = re.compile(r"utf-8|cp(?:866|874|932|949|950|125\d)|koi8-[ru]|mac-roman|gb18030|big5hkscs|euc_jp|iso2022_jp|iso8859-\d+")
 _INSTEAD = {"ascii": "cp1252", "iso8859-1": "cp1252", "iso8859-9": "cp1254", "iso8859-11": "cp874", "tis-620": "cp874",
             "gb2312": "gb18030", "gbk": "gb18030", "shift_jis": "cp932", "euc_kr": "cp949", "big5": "big5hkscs"}
-_NAMED = r"(?i:charset|encoding)\s*=\s*[\"']?\s*([\w.:-]{1,40})"
+_NAMED = r"(?i:charset|encoding)\s{0,20}=\s{0,20}(?:[\"']\s{0,20})?([\w.:-]{1,40})"
 
 
 def _text(body: bytes, content_type: str) -> str:

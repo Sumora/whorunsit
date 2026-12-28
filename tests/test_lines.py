@@ -3,6 +3,7 @@ import time
 
 import pytest
 
+from whorunsit import lines as lines_module
 from whorunsit.lines import QUOTE, read
 
 
@@ -40,8 +41,22 @@ def test_a_large_page_is_read_in_under_two_seconds():
     person = "<div class='card' data-id='17'><img src='a.jpg' alt='Portrait'><h3 class='name'>Ann Lee</h3><p class='job'>Head of <b>Sales</b></p><a href='mailto:x@acme.com'>Mail</a></div>\n"
     html = "<body>" + person * (2_500_000 // len(person))
     began = time.process_time()
-    assert len(read(html).lines) > 30_000
+    assert len(read(html).lines) == lines_module.MOST_LINES
     assert time.process_time() - began < 2
+
+
+@pytest.mark.parametrize("piece, most", [("<p>a", 20_000), ("<p>CEO</p>", 20_000), ("<tr><td>Ann Lee<td>CEO", 20_000), ("<ul><li>", 0), ("<b>", 0)])
+def test_a_page_has_an_end(piece, most):
+    """Three megabytes can be a million lines, or a million tags, and twelve such pages took more than two minutes."""
+    began = time.process_time()
+    sheet = read(piece * (3_000_000 // len(piece)))
+    assert len(sheet.lines) == most and sheet.size > 1_000_000
+    assert time.process_time() - began < 4
+
+
+def test_an_ordinary_page_is_read_to_its_end():
+    assert read("<p>Ann Lee</p>" * 15_000 + "<p>the end</p>").lines[-1] == "the end"
+    assert read("<script>" + "x" * 2_900_000 + "</script><style>" + "x" * 90_000 + "</style><img src='data:" + "x" * 900_000 + "'><p>the end</p>").size < 300
 
 
 @pytest.mark.parametrize("html", [

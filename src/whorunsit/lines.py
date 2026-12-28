@@ -13,6 +13,9 @@ from dataclasses import dataclass, field
 from .names import clean
 
 MOST_LETTERS = 1_500_000        # of one page, not counting its tags and scripts
+MOST_LINES = 20_000             # three megabytes can be a million lines, and each of them is looked at several times
+MOST_TAGS = 100_000             # or a million tags without a line
+AS_LETTERS = 25                 # a line or a tag takes as long to read as so many letters
 CARD = 14                       # lines, at most, of the box around one person
 QUOTE = "“"                # put before the text of a <blockquote>
 
@@ -27,6 +30,7 @@ _HOLDS_MORE = _BLOCKS - _NEXT.keys()
 _VALUE = re.compile(r"(?<![\w:-])([a-zA-Z][\w:-]{0,40})\s{0,5}=\s{0,5}(\"[^\"]*\"|'[^']*'|[^\s\"'>]+)")
 _END_OR_VALUE = re.compile(r"=\s{0,20}([\"'])|>")
 _INVISIBLE = re.compile("[­​-‏⁠﻿]")
+_NO_LETTER = re.compile(r"&#\d{8,};?")          # no letter has such a number, and from 4,300 digits on Python refuses to read it
 _PICTURE_OF = re.compile(r"^(?:photo|picture|image|portrait|headshot) of |[-_ ]?\d+$", re.I)
 
 
@@ -39,6 +43,7 @@ class Sheet:
     links: list[tuple[str, str, int]] = field(default_factory=list)     # words, address, line
     about: dict[str, str] = field(default_factory=dict)             # what its <meta> tags say, its title, its first <time>
     data: list[str] = field(default_factory=list)                   # its <script type="application/ld+json">, unread
+    size: int = 0                                                   # how much there was to read, in letters
 
 
 def _values(tag: str) -> dict[str, str]:
@@ -112,18 +117,19 @@ class _Reading:
         self.how_many: dict[str, int] = {}                  # of each kind are open
         self.link: tuple[str, int, int] | None = None       # the open <a>: address, line, and where its words begin
         self.unclosed: set[str] = set()                     # scripts and the like without an end: from there on they are ignored
-        at = letters = 0
-        while letters < MOST_LETTERS:
-            tag = _TAG.search(text, at)
+        at = letters = tags = 0
+        while letters < MOST_LETTERS and len(self.sheet.lines) < MOST_LINES and tags < MOST_TAGS:
+            tag, tags = _TAG.search(text, at), tags + 1
             self.pending.append(text[at:tag.start() if tag else len(text)])
             letters += len(self.pending[-1])
             at = self._tag(tag) if tag else -1
             if at < 0:
                 break
         self._line_ends()
+        self.sheet.size = letters + AS_LETTERS * (tags + len(self.sheet.lines))
 
     def _line_ends(self) -> None:
-        line = " ".join(_INVISIBLE.sub("", html.unescape("".join(self.pending))).split())
+        line = " ".join(_INVISIBLE.sub("", html.unescape(_NO_LETTER.sub("\ufffd", "".join(self.pending)))).split())
         self.pending.clear()
         if line:
             self.sheet.lines.append(line)

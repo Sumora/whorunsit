@@ -177,8 +177,9 @@ class _Page:
         return [self._passage(text, rows[0], how, **more)]
 
     def _card(self, person: int, jobs: list[int]) -> tuple[str, ...]:
-        first, last = min(person, *jobs), max(person, *jobs)
-        rows = [row for row in range(first, last + 1) if row == person or row in jobs or len(self.lines[row]) <= 60]
+        first, last, name = min(person, *jobs), max(person, *jobs), self.cards.person(person)
+        others = {row for row in range(first, last + 1) if row not in jobs and (row in self.jobs or self.cards.person(row) and not names.same(self.cards.person(row), name))}
+        rows = [row for row in range(first, last + 1) if row == person or row in jobs or len(self.lines[row]) <= 60 and row not in others]       # nobody's card holds the job of somebody else
         under = self.lines[last + 1] if last > person and last + 1 < len(self.lines) else ""
         if 0 < len(under) <= 60 and (find(fold(under), "organisations", "legal forms") or titles.slug(under) in map(titles.slug, self.ours)):
             rows.append(last + 1)           # whose chief: the site of a group shows those of its daughters as well
@@ -244,13 +245,14 @@ class _Cards:
         single name under it is only its own card."""
         surely = re.search(r"s\b(?: team)?\W*$|:\s*$", self.lines[line]) is not None or line in self._heads
         boxed, card = self._in_a_box(line)
-        if (boxed and card >= 0) or (not surely and any(map(self.person, range(line - NEAR, line)))):
+        ends = any(first < line and end == line + 1 for first, end in self._boxes.get(line, ()))           # the last line of a card is no heading: "Ann & Bo Lee", and under it "Owners"
+        if ends or (boxed and card >= 0) or (not surely and any(map(self.person, range(line - NEAR, line)))):
             return False
         people = 0
         for row in range(line + 1, min(len(self.lines), line + 9)):
             if self.person(row):
                 people += 1
-            elif len(self.lines[row]) <= 90 and titles.posts(self.lines[row]):
+            elif len(self.lines[row]) <= 90 and (titles.posts(self.lines[row]) or find(fold(self.lines[row]), "helps")):
                 break
         return people >= 2 or (people == 1 and surely)
 
@@ -261,7 +263,8 @@ class _Cards:
         for first, end in self._boxes.get(line, ()):
             rows = self._people_in(row for row in range(first, end) if row != line)
             if not rows:
-                card = (first, end) if end - first >= 3 else card
+                bare = end - first == 2 and any(re.search(r"\d|@", self.lines[row]) for row in range(first, end) if row != line)          # "Managing Director | Tel. 0201 47110": her name stands outside
+                card = (first, end) if end - first >= 2 and not bare else card
             elif card and any(first <= job < end and not card[0] <= job < card[1] for job in jobs):
                 return True, -1
             elif all(names.same(self.person(rows[0]), self.person(row)) for row in rows[1:]):
@@ -269,6 +272,10 @@ class _Cards:
             else:
                 return False, -1
         return False, -1
+
+    def _is_a_label(self, row: int) -> bool:
+        """A few words that name nobody and are no heading: they may be a job that we do not know."""
+        return 0 <= row < len(self.lines) and row not in self._heads and 2 < len(self.lines[row]) <= 40 and not self.person(row) and not re.search(r"\d|@", self.lines[row])
 
     def owners(self, jobs: Sequence[int]) -> dict[int, int]:
         """The line of the name for the line of each job, as far as the page tells."""
@@ -288,6 +295,11 @@ class _Cards:
         if above == below and left:         # the first of a row has a name above it, or the last one has one below
             above = sum(up[job] is not None and down[job] is None for job in left) + (up[left[0]] is not None)
             below = sum(down[job] is not None and up[job] is None for job in left) + (up[left[0]] is None)
+            first_name, last_name = up[left[0]], down[left[-1]]
+            if first_name is not None and last_name is not None and self._is_a_label(first_name - 1) and not self._is_a_label(last_name + 1):
+                above, below = 0, 1         # "Your contact | Kim Fox | Managing Director | Ann Lee": a word stands above the first name and none below the last one
+                if len(left) == 1:
+                    return found            # or "Contact us | Ann Lee | Managing Director | Bo Ray": nobody can tell
         first, second = (up, down) if above >= below else (down, up)
         for job in left:
             row = first[job]

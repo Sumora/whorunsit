@@ -2,9 +2,9 @@
 from datetime import date, timedelta
 
 import pytest
-from made_up import HOME, Says, Website, cards, links, page
+from made_up import HOME, Says, Website, cards, links, page, rows
 
-from whorunsit import ask, core, pages
+from whorunsit import ask, core, lines, pages
 from whorunsit.core import LIKELY, SURE, Person, Proof
 from whorunsit.reading import Reading
 from whorunsit.registers import Officer
@@ -31,7 +31,7 @@ def who(*args, **options):
 # With a model.
 
 def test_a_team_page_names_its_chief():
-    assert look(Website(links("team"), team=TEAM), Says(ANN)) == [Person("Ann Lee", "Founder & CEO", SURE, (Proof(HOME + "team", "Ann Lee | Founder & CEO | Ann began in a garage. | Bo Ray | Head of Sales"),))]
+    assert look(Website(links("team"), team=TEAM), Says(ANN)) == [Person("Ann Lee", "Founder & CEO", SURE, (Proof(HOME + "team", "Ann Lee | Founder & CEO"),))]
 
 
 def test_the_three_questions():
@@ -88,6 +88,81 @@ def test_what_a_model_makes_up_is_not_believed(pick):
 
 def test_a_job_that_is_not_written_there_is_struck_out():
     assert who(Website(links("team"), team=TEAM), Says(("Bo Ray", "Bo Ray", "Chief Executive Officer", "TOP"))) == [("Bo Ray", "", LIKELY)]
+
+
+# What a small model mixes up.
+
+@pytest.mark.parametrize("team", [cards(("Ann Cole", "CEO"), ("Bo Lee", "CFO")), rows(("Ann Cole", "CEO"), ("Bo Lee", "CFO")), rows(("Ann Cole", ), ("Bo Lee", "CEO")), "<p>Ann Cole CEO Bo Lee CFO</p>"])
+def test_nobody_is_made_of_two(team):
+    """The page has Ann Cole and Bo Lee, and Ann Lee is nobody."""
+    assert who(Website(links("team"), team=team), Says((1, "Ann Lee", "CEO", "TOP"))) == []
+
+
+@pytest.mark.parametrize("there, said, shown", [("Ann Lee", "Ann Dana Cole Ray Lee", "Ann Lee"), ("Jörg Müller", "Jorg Muller", "Jörg Müller"), ("ANN McLEE", "Ann McLee", "Ann McLee"), ("ann lee", "Ann Lee", "Ann Lee"), ("Ann Lee", "ann lee", "Ann Lee"),
+                                                ("Annabel (Ann) M. Lee", "Annabel M. Lee", "Annabel M. Lee"), ("Dr. Ann Lee, PhD", "Dr. Ann Lee", "Ann Lee"), ("Lee, Ann", "Lee, Ann", "Ann Lee")])
+def test_a_name_is_shown_as_the_page_writes_it(there, said, shown):
+    assert who(Website(links("team"), team=cards((there, "CEO"))), Says((1, said, "CEO", "TOP"))) == [(shown, "CEO", SURE)]
+
+
+def test_a_name_on_two_lines():
+    assert who(Website(links("team"), team=rows(("Ann", "Lee, MBA", "Owner"))), Says((1, "Ann Lee", "Owner", "TOP"))) == [("Ann Lee", "Owner", SURE)]
+
+
+@pytest.mark.parametrize("there, said", [("Vice President", "President"), ("Assistant to the CEO", "CEO"), ("CEO's Assistant", "CEO"), ("Deputy Managing Director", "Managing Director"), ("Former CEO", "CEO"), ("Stellvertretende Geschäftsführerin", "Geschäftsführerin")])
+def test_a_job_cut_out_of_a_smaller_one(there, said):
+    """The page itself says that she does not run it."""
+    assert who(Website(links("team"), team=cards(("Ann Lee", there), ("Bo Ray", "Clerk"))), Says((1, "Ann Lee", said, "TOP"))) == []
+
+
+@pytest.mark.parametrize("line, said", [("CEO and former Vice President of Globex", "CEO"), ("Vice President until 2019, now President", "President"), ("Managing Directors", "Managing Director"), ("Founder & CEO", "CEO"), ("CEO, assistant to nobody", "CEO")])
+def test_a_job_beside_a_smaller_one(line, said):
+    assert who(Website(links("team"), team=cards(("Ann Lee", line), ("Bo Ray", "Clerk"))), Says((1, "Ann Lee", said, "TOP")))[0][:2] == ("Ann Lee", said)
+
+
+def test_a_job_put_together_from_the_words_of_others_is_struck_out():
+    team = cards(("Dana Cole", "Sales Director"), ("Bo Ray", "Managing Partner"))
+    assert who(Website(links("team"), team=team), Says((1, "Dana Cole", "Managing Director", "TOP"))) == [("Dana Cole", "", LIKELY)]
+
+
+@pytest.mark.parametrize("team, name", [(rows(("Ann Lee", "Office Manager"), ("Bo Ray", "CEO")), "Ann Lee"), (rows(("Ann Lee", "CEO"), ("Bo Ray", "Office Manager")), "Bo Ray"),
+                                        (rows(("CEO", "Ann Lee"), ("Office Manager", "Bo Ray")), "Bo Ray"), (rows(("CEO", "Ann Lee"), ("Head of Sales", "Bo Ray")), "Bo Ray")])
+def test_the_job_of_the_neighbour(team, name):
+    """One line too far is the most ordinary mistake on a page without boxes. How its other cards are built tells whose job it is."""
+    (one,) = look(Website(links("team"), team=team), Says((name, name, "CEO", "TOP")))
+    assert (one.level, one.but) == (LIKELY, "the page may give this job to somebody else")
+
+
+@pytest.mark.parametrize("team", [rows(("Ann Lee", "CEO"), ("Bo Ray", "Office Manager")), rows(("CEO", "Ann Lee"), ("Office Manager", "Bo Ray")), cards(("Ann Lee", "CEO"), ("Bo Ray", "Office Manager")), "<p>Bo Ray (CFO) & Ann Lee (CEO)</p>", "<p>Ann Lee | CEO</p><p>Bo Ray</p>",
+                                  "<p>CEO: Ann and Bo Lee</p>"])
+def test_their_own_job(team):
+    assert who(Website(links("team"), team=team), Says((1, "Ann Lee", "CEO", "TOP"))) == [("Ann Lee", "CEO", SURE)]
+
+
+def test_two_with_one_job_of_whom_one_has_a_name_we_do_not_know():
+    team = rows(("Quarx Lee", "CEO"), ("Bo Ray", "CEO"))
+    assert who(Website(links("team"), team=team), Says(("Quarx Lee", "Quarx Lee", "CEO", "TOP"))) == [("Quarx Lee", "CEO", SURE)]
+
+
+@pytest.mark.parametrize("doubts, last", [("NEIN;THIS;TOP;YES;NO;95", "NOTHING;"), ("PERSON;THIS;TOP;YES;NO;95", "NOTHING;"), ("YES;THIS;TOP;YES;NO;95", "It is no TEMPLATE. NOTHING;")])
+def test_only_a_yes_is_a_yes(doubts, last):
+    assert SURE not in [one[2] for one in who(Website(links("team"), team=TEAM), Says(ANN, doubts=doubts, last=last)) or ()]
+
+
+@pytest.mark.parametrize("person, level", [("YES", [SURE]), ("yes", [SURE]), ("Ann Lee", [SURE]), ("NO", []), ("NEIN", []), ("Bo Ray", [])])
+def test_is_it_a_person(person, level):
+    """One answer in a hundred of the model we tested with gave the name in the place of the yes."""
+    assert [one[2] for one in who(Website(links("team"), team=TEAM), Says(ANN, doubts=f"{person};THIS;TOP;YES;NO;95"))] == level
+
+
+@pytest.mark.parametrize("said, but", [("nothing;", ""), ("- NOTHING;", ""), ("1. Nothing; the pages support it", ""), ("Past; she left in 2019", ask.MISTAKES["PAST"]), ("It is no TEMPLATE. NOTHING;", None), ("", None), ("Nobody knows", None)])
+def test_how_the_last_answer_is_read(said, but):
+    assert ask.mistake(said) == but
+
+
+@pytest.mark.parametrize("model", [Says(("| 1 | Ann Lee", "CEO |", "", "TOP |")), Says(ANN, doubts="person: YES; house: THIS; role: TOP; now: YES; above: NO; sure: 95"), Says(ANN, last="I think so.")])
+def test_an_answer_that_nobody_can_read_is_spoken_of(model):
+    """Whoever tries a model of their own has to learn that it had no part in the answer."""
+    assert look(Website(links("team"), team=TEAM), model) is None and model.troubles == ["the model's answer could not be read"]
 
 
 @pytest.mark.parametrize("doubts, level", [
@@ -162,7 +237,55 @@ def test_a_register_as_the_only_witness(some, levels):
     assert [one.level for one in core.with_register([], some, "Acme AS")] == levels
 
 
+def test_a_brother_in_the_register_is_somebody_else():
+    chair = Person("Ann Lee", "Chair of the Board", LIKELY, (Proof(HOME, "Ann Lee | Chair of the Board"),), "chairs the board")
+    found = core.with_register([chair], [officer("Anders Lee"), officer("Ann Lee", "Styrets leder", False)], "Acme AS")
+    assert [(one.name, one.level) for one in found] == [("Anders Lee", SURE), ("Ann Lee", LIKELY)]
+
+
+@pytest.mark.parametrize("company, called, level", [("Acme AS", [], SURE), ("", ["Acme Pumps", "acme"], SURE), ("", ["Zorbo", "zorbo"], LIKELY), ("Zorbo", ["Acme", "acme"], LIKELY), ("", [], LIKELY)])
+def test_whose_number_it_is(company, called, level):
+    """The only number on a website may be that of the agency that made it, or of the house where it is hosted."""
+    (one,) = core.with_register([], [officer()], company, called)
+    assert one.level == level and one.but.startswith("" if level == SURE else "the register speaks of another company")
+
+
 # Without a model.
+
+@pytest.mark.parametrize("third", [("Dana Cole", "Managing Partner"), ("Dana Cole", "President"), ("Dana Cole", "Co-founder")])
+def test_two_chiefs_do_not_make_the_third_one_chief(third):
+    found = look(Website(links("team"), team=cards(("Ann Lee", "CEO"), ("Bo Ray", "CEO"), third)))
+    assert [(one.name, one.but) for one in found[:2]] == [(name, "found by rules alone; several are called the chief") for name in ("Ann Lee", "Bo Ray")]
+
+
+def test_nobody_gets_the_job_of_somebody_whose_name_we_do_not_know():
+    """A heading, then a first name that is in no list, twice as so often (once under the picture). Bo is a founder, and no more."""
+    founders = "<section><h2>Founders</h2>" + cards(("Quarx Holm", "Quarx Holm", "Founder, President and CEO", "Quarx Holm began in 1993."), ("Bo Ray", "Bo Ray", "Founder and Fellow", "Bo Ray began in 1993.")) + "</section>"
+    team = founders + "<section><h2>Officers</h2>" + cards(("Dana Cole", "Chief Financial Officer"), ("Eva Brandt", "Chief Commercial Officer")) + "</section>"
+    found = who(Website(links("team"), team=team))
+    assert found[0] == ("Quarx Holm", "Founder, President and CEO", LIKELY) and all("CEO" not in job for name, job, _ in found if name != "Quarx Holm")
+
+
+def test_whoever_runs_the_company_of_one_country_does_not_run_the_group():
+    lands = "".join(f"<p>Acme {land} {form}</p><p>{what}: {name}</p>" for land, form, what, name in (
+        ("Österreich", "Gesellschaft m. b. H.", "Geschäftsführer", "Ann Lee"), ("Deutschland", "GmbH", "Geschäftsführung", "Bo Ray, Dana Cole"), ("Schweiz", "AG", "Geschäftsleitung", "Eva Brandt"), ("France", "SAS", "Président", "Max Holm")))
+    assert who(Website(links("contact"), contact=lands), company="") == []
+    assert who(Website(links("contact"), contact="<p>Acme Ltd</p><p>Managing Director: Ida Cole</p>" + lands), company="") == [("Ida Cole", "Managing Director", LIKELY)]
+    assert ("Ann Lee", "Geschäftsführer", LIKELY) in who(Website(links("contact"), at="https://acme.at/", contact=lands), company="", address="acme.at")
+    assert ("Ann Lee", "Geschäftsführer", LIKELY) in who(Website(links("contact"), at="https://acme-oesterreich.com/", contact=lands), company="Acme Österreich", address="acme-oesterreich.com")
+    assert who(Website(links("contact"), contact="<p>Acme Österreich GmbH</p><p>Geschäftsführer: Ann Lee</p>"), company="") == [("Ann Lee", "Geschäftsführer", LIKELY)]
+
+
+def test_a_heading_for_several_becomes_the_job_of_one():
+    assert who(Website(links("team"), team="<h2>Our founders</h2><p>Ann Lee</p><p>Bo Ray</p>")) == [("Ann Lee", "Founder", LIKELY), ("Bo Ray", "Founder", LIKELY)]
+    assert who(Website(links("team"), team=cards(("Ann Lee", "Business Partners CEO")))) == [("Ann Lee", "Business Partners CEO", LIKELY)]
+
+
+def test_whoever_comes_after_a_chief_who_has_left_is_not_the_chief():
+    team = cards(("Ann Lee", "CEO"), ("Dana Cole", "Managing Partner"), ("Bo Ray", "Co-founder"))
+    site = Website(links("team", "about"), team=team, about="<p>Ann Lee has retired.</p>")
+    assert who(site) == []
+
 
 def test_rules_name_only_a_clear_card_and_are_never_sure():
     assert who(Website(links("team"), team=TEAM)) == [("Ann Lee", "Founder & CEO", LIKELY)]
@@ -171,6 +294,27 @@ def test_rules_name_only_a_clear_card_and_are_never_sure():
 
 def test_a_row_of_directors_runs_nothing():
     assert who(Website(links("team"), team=cards(*((f"{name} Holm", "Director") for name in ("Ann", "Bo", "Eva", "Ida", "Max"))))) == []
+
+
+# The address on LinkedIn that the page itself links.
+
+@pytest.mark.parametrize("links_, shown", [
+    ("<a href='https://www.linkedin.com/in/ann-lee-12345/'>in</a>", "https://www.linkedin.com/in/ann-lee-12345"), ("<a href='http://no.linkedin.com/in/annlee?trk=x'><img src=in.svg></a>", "https://www.linkedin.com/in/annlee"),
+    ("<a href='https://linkedin.com/in/AnnLee#about'>in</a><a href='https://www.linkedin.com/in/annlee/'><img src=in.svg></a>", "https://www.linkedin.com/in/AnnLee"),
+    # Somebody else's, the company's, two of them, one that names nobody, and none.
+    ("<a href='https://www.linkedin.com/in/bo-ray'>in</a>", ""), ("<a href='https://www.linkedin.com/company/ann-lee'>in</a>", ""), ("<a href='https://www.linkedin.com/in/ann-lee-1'>in</a><a href='https://www.linkedin.com/in/ann-lee-2'>in</a>", ""),
+    ("<a href='https://www.linkedin.com/in/b7a31c'>in</a>", ""), ("<a href='https://www.linkedin.com.globex.com/in/ann-lee'>in</a>", ""), ("<a href='https://www.linkedin.com/in/joann-leeds'>in</a>", ""), ("", ""),
+])
+def test_the_address_that_the_page_links_for_this_very_person(links_, shown):
+    site = Website(links("team"), team=cards(("Ann Lee", f"Founder & CEO {links_}"), ("Bo Ray", "Clerk")))
+    assert [one.profile for one in look(site, Says(ANN))] == [shown] and [one.profile for one in look(site)] == [shown]
+    assert not any("linkedin" in url for url in site.asked)
+
+
+@pytest.mark.parametrize("name, address, shown", [("Jörg Müller", "j%C3%B6rg-m%C3%BCller-1", True), ("Jörg Müller", "joerg-mueller", True), ("Ann Marie Lee", "ann-lee", True), ("Ann Lee", "lee-ann", True), ("Bo Li", "boli", False), ("Li Wei", "li-wei-9", True), ("山田花子", "hanako", False)])
+def test_whose_address_it_is(name, address, shown):
+    sheet = lines.read(f"<a href='https://www.linkedin.com/in/{address}'>in</a>")
+    assert bool(core.profile(name, sheet)) is shown
 
 
 # Which pages.

@@ -12,9 +12,10 @@ from collections.abc import Iterable
 from functools import lru_cache
 from importlib import resources
 from itertools import chain, combinations, product
-from urllib.parse import urlsplit
 
-from .web import network_name
+from .web import registrable
+
+__all__ = ["fingerprint", "is_removed", "registrable"]
 
 #: Words around a name that are no part of it. They are left out only where two others remain, so that nobody loses a name.
 _TITLES = re.compile("dr|prof(essor)?|mrs?|ms|miss|mx|sir|dame|lord|lady|herr|frau|dipl|ing|mag|drs|ir|mgr|bc|mudr|judr|dott|avv|arch|lic|"
@@ -23,8 +24,6 @@ _PLAIN = str.maketrans({"ß": "ss", "æ": "ae", "œ": "oe", "ø": "o", "đ": "d"
 _TWO_LETTERS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ø": "oe", "å": "aa"})
 #: Chinese, Japanese and Korean names are written with a space or without one.
 _EASTERN = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+")
-#: Nobody can register `co.uk`, so with `acme.co.uk` three words count.
-_SHARED = re.compile("ac|com?|edu|gob?|gou?v|gv|id|ltd|me|mil|net?|nom|org?|plc|sch")
 
 
 def fingerprint(name: str, domain: str) -> str:
@@ -44,17 +43,6 @@ def is_removed(name: str, domain: str) -> bool:
         if any(_print(spelled, company) in asked for spelled in product(*map(_spellings, some))):
             return True
     return False
-
-
-def registrable(website: str) -> str:
-    """The domain a company has registered: `https://www.acme.co.uk/team` -> `acme.co.uk`."""
-    try:
-        host = network_name(urlsplit(website if "//" in website else f"//{website}").hostname or "")
-    except ValueError:
-        return ""
-    labels = host.removeprefix("www.").split(".")
-    three = len(labels) > 2 and len(labels[-1]) == 2 and _SHARED.fullmatch(labels[-2])
-    return ".".join(labels[-3 if three else -2:])
 
 
 @lru_cache(maxsize=1)

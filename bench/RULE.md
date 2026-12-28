@@ -45,11 +45,11 @@ in three of them stand in WORLD. Results for each list alone are in [README.md](
    companies, while a tool with a database of its own might know them. So this test is kind to website readers by that number.
 7. Later draws take the next rows of the same two queues, with the same quotas and caps, after everybody who was drawn or
    thrown out before: `draw.py pick queue_world.csv queue_europe.csv used.csv`. Step 6 falls away there: nobody looks at a
-   website beforehand, and a website that turns out to belong to somebody else counts as wrong.
+   website beforehand, and a website that both readers call somebody else's counts as wrong.
 
 | draw | companies | used for |
 |---|---|---|
-| first | 370 | 150 of them are test 2; the rest was used for building or not at all |
+| first | 370 | 150 of them are test 2, 200 are `open200.csv`; 20 were examples |
 | second and third | 740 | test 3 |
 | fourth and fifth | 740 | test 4 |
 | sixth and seventh | 740 | test 5 |
