@@ -1,6 +1,91 @@
 # What has changed
 
+## 0.1.2 (29 December 2026)
+
+**If you have 0.1.0 or 0.1.1, please update.** Without a key 0.1.1 names more wrong people than it should. It took a founder
+who has been dead for more than eighty years out of the menu of a legal page. It showed employees whose title is "Product
+Owner" as "Owner". It took a street for a part of somebody's name. From a register it could name an ordinary member of the
+board, though the chair stands in the same list. And one hostile website can stop 0.1.0 for hours.
+
+**Without a model**
+- New: where no card and no legal page names anybody, it reads plain sentences, such as "our founder and CEO, Ann Lee" and
+  "Acme was founded in 2019 by Ann Lee" (only with a year from 2010 on). Then also what a page tells search engines
+  (schema.org), and the company's own news of the last 400 days. "Our founder, Ann Lee" without a year names nobody: she
+  may have been dead for fifty years.
+- New: where it finds founders only, the answer says so: "a founder, which does not say who runs it now". And where only the
+  news names somebody: "only their news says so".
+- New: it no longer reads the handbook of a product, and a page in a second language comes last. That leaves more of its
+  twelve pages for those that matter.
+- The sample crew of a website kit, which stands there until somebody writes their own, is nobody.
+- A title goes much less often to the person on the next card where this one shows only a first name, or a name that it does
+  not know. On pages without a box for each person it still can.
+- Two people of one family with the same first letter are two. Of Karl and Klaus Brandt 0.1.1 saw one.
+- Whoever stands under "Hébergeur" runs the house where the website is kept, and not the company.
+- Whoever answers for the website and has a department ("Directeur de la publication : Paul Blanc, directeur de la
+  communication") does not run the company.
+- "Geschäftsführer: Karl Brandt – Prokurist: Tim Koch" no longer makes Tim Koch the managing director. In such a line it
+  names nobody.
+- Four chief executives on the front page are guests. And beside an executive director a "President" under the heading
+  "Board of Directors" is not the answer.
+- "Directievoorzitter" runs the company.
+- "Pôle MOE" of "Directeur Pôle MOE" is a department and no person.
+- "Product Owner", "Art Director", "Principal Engineer" and "Partner Manager" run no company.
+- "Company founder Robert Lee" in a menu is a link, and does not say who runs the company today.
+- Whoever stands under "Subsidiaries", or under a heading such as "Globex GmbH", runs that company and not this one.
+- "Co-founder & CTO @ Segment" has founded Segment and not this company.
+- A customer whose praise stands on the page, or an investor, is less often taken for the chief.
+- On a legal page the title in "Ann Lee, Managing Director" is hers, and not that of the person in the next line.
+- Names and jobs as headings of two sizes, or names in one row and jobs in the next: each job stays with its person.
+- Under a heading such as "Our team" the owner comes before somebody who only founded the company.
+- "Inhaberin: Ann Lee Rosenweg 12" is Ann Lee. The street is no part of her name.
+- People called Sá, Sas or Sia are no longer taken for a company, and "CEO: Guoqing Zhang" is read.
+- "Chairman of the Board of Management" runs the company.
+- "Chief Executive Officer | LinkedIn" does too. The last word is that of a link.
+- "Harvard Business School" or "Software Engineer" below "CEO" no longer hides the chief.
+- The Turkish imprint (künye) is read.
+- A French "Directeur de la publication" is shown with the whole title.
+
+How often the three versions are right without a key, on 670 companies (five of them had been in other tests of ours two
+hours before, see RULE.md): "Without any model" in
+[bench](https://github.com/Sumora/whorunsit/blob/main/bench/README.md). Of 153 people that 0.1.2 named as it was frozen for the test, 122 were right.
+
+**With a model**
+- We ran 0.1.2 over the saved pages and the saved answers of the model from the fifth blind test. For 739 of the 740
+  companies the first answer is that of 0.1.0: the same person and the same word for how sure it is, or nobody.
+- New, with a model and without: a website template that nobody has filled in names nobody. An auditor in the French
+  register runs no company. Where no manager stands in a register, the chair of the board is named and no other member.
+- A long card that has the name at its foot no longer ends in an error.
+- When it finds nobody it says: "Nobody was found on the pages that were read." Before, it said that no page says who runs
+  the company, and it cannot know that.
+
+**Documents.** What was untrue in the documents of 0.1.1, or was not said:
+- "Our last blind test": by now there are newer ones, beside other tools, with a model. On 29 December 10 of the 13 people
+  it named were right, and 6 of its 7 "sure" ones.
+- "Sure ... nothing on the dozen pages it reads speaks against it": it is the model that is asked for objections. If two
+  people share the top job, an answer that the model made sure mostly does not mention the other.
+- Whoever has asked to be left out: the list goes by website, and copies that are installed learn of it only when they are
+  updated. That was not said.
+- "Where a website's certificate is broken, it reads the page without one": it tries the address without https, and where
+  that leads back to https it cannot read the website.
+- "Small companies say it most often": by size there is no difference that 200 companies could show.
+- That names in Hindi or Thai letters are hardly ever found, and that a key sends lines of the pages to Google, OpenAI or
+  Anthropic, was not said in the README.
+- "The three before it missed the bar of 95": four of the five tests missed it.
+- "The rule of every test was written down before its companies were drawn": that of test 2 was written after the draw, and
+  that of test 3 was changed after it. Nobody had seen an answer yet.
+- "The bar has not moved since": in tests 1 and 2 it was laid on all answers, since test 3 on the "sure" ones only.
+- All five tests ran on one day, 27 December 2026. That was not said.
+- In tests 4 and 5 the program also got the company's name. That was not said.
+- "Sumora, which uses it to find whom to write to": Sumora's product does not use it yet.
+- "The one who had written it" was not our CEO. A language model (Claude) wrote most of the code, the tests and these pages.
+- "Takes no for an answer": it obeys robots.txt. When a website refuses one page, it still asks for others.
+- The 200 companies "drawn by lot" are those whose websites open. 383 others had been thrown out before.
+- Without a model it finds "a little more than half as many people": it is about 70 where a model finds 100.
+- "Why this is allowed": we think that it is, and no lawyer has checked it.
+
 ## 0.1.1 (28 December 2026)
+
+*Some sentences in this part were wrong. See 0.1.2 above.*
 
 We let a language model loose on 0.1.0, with the order to break it, and it broke in 40 places. The repaired one went to three more in turn, who found 29, 21 and 19, most of them in the repairs.
 What follows are the ones you may notice. There will be a next one: please open an issue when you meet it. **If you have 0.1.0, please update:** one hostile website could stop it for hours or fill the memory of your computer, and with a careless model it

@@ -17,7 +17,7 @@ es  director(a) general, director(a) gerente, director(a) ejecutiv(o|a), gerente
 es  soci(o|a) gerente, soci(o|a) administrador(a), representante legal y gerente
 pt  diret(or|ora) geral, director(a) geral, diret(or|ora) executiv(o|a), diret(or|ora) presidente, sóci(o|a) gerente, sóci(o|a) administrador(a), sóci(o|a) proprietári(o|a), gerente geral, administrador(a) delegad(o|a)
 it  amministratore delegato, amministratrice delegata, amministratore unico, amministratrice unica, direttore generale, direttrice generale, socio amministratore, socia amministratrice, socio titolare
-nl  algemeen directeur, algemeen directrice, directeur eigenaar, directeur eigena(res|resse), directeur bestuurder, directeur grootaandeelhouder, DGA, gedelegeerd bestuurder, afgevaardigd bestuurder, bestuursvoorzitter, zaakvoerder(s), zaakvoerster, statutair directeur
+nl  algemeen directeur, algemeen directrice, directievoorzitter, voorzitter directie, voorzitter van de directie, directeur eigenaar, directeur eigena(res|resse), directeur bestuurder, directeur grootaandeelhouder, DGA, gedelegeerd bestuurder, afgevaardigd bestuurder, bestuursvoorzitter, zaakvoerder(s), zaakvoerster, statutair directeur
 sv  VD, verkställande direktör, koncernchef
 no  daglig leder, administrerende direktør, adm direktør, adm dir, konsernsjef, konserndirektør
 da  administrerende direktør, adm direktør, koncernchef, koncerndirektør, virksomhedsleder
@@ -137,6 +137,10 @@ de  Angaben gemäß, Angaben nach, Angaben laut, Angaben im Sinne, Diensteanbiet
 fr  éditeur, éditrice, éditeur du site, éditeur de la publication, édité par, propriétaire du site, propriété de, entreprise individuelle
 es  titular del sitio, responsable del sitio, responsable del tratamiento, titolare del sito, titolare del trattamento, prestador del servicio
 nl  eigenaar, innehaver, ejer, ansvarlig, ansvarig, provozovatel, prevádzkovateľ, üzemeltető, wydawca
+
+# The same in the English words of a German imprint. Only the rules that do without a model look here.
+[answers for the site, in English]
+en  responsible according to, responsible under, responsible for content, responsible for the content, responsible for this website, person responsible, responsible person, content responsibility
 
 [others on a legal page]
 de  Datenschutzbeauftragte(r), Beauftragte(r) für den Datenschutz, Datenschutz, Webdesign, Webagentur, Hosting, Hoster, Redaktion, Jugendschutzbeauftragte(r), Umsetzung, Realisierung, Realisation, Gestaltung, Programmierung, Konzept, Konzeption, Bildnachweis(e), Foto(s), Fotograf(in)
@@ -278,6 +282,19 @@ de  GmbH, mbH, AG, KG, KGaA, OHG, GbR, UG, eG, SE, e K, e U, e V, Co KG
 fr  SARL, SAS, SASU, EURL, SA, SCI, SNC, S A R L, S A S, S A, SL, S L, S L U, SLU, S A U, SAU, Lda, Ltda, SRL, S r l, Srls, SpA, S p A, BV, B V, NV, N V, VOF, BVBA
 sv  AB, Aktiebolag, AS, ASA, ApS, A S, I S, Oy, Oyj, Sp z o o, spółka z ograniczoną odpowiedzialnością, spółka akcyjna, sro, s r o, a s, kft, zrt, nyrt, bt, d o o, doo, d d, UAB, SIA, OÜ, AŠ, ООД, ЕООД, АД, ЕАД, ООО, ОАО, ЗАО, АО, ТОВ, ПП, ΑΕ, ΕΠΕ, ΙΚΕ
 
+[articles]
+en  the, a, an, our, my, its, this, their, die, das, den, ein, eine, einen, unser(e), le, la, les, un, une, notre, el, los, las, una, nuestro, nuestra, il, lo, gli, uno, nostro, nostra, het, een, onze, ett, vår, vores, våre
+
+[tells of somebody]
+en  lover, fan, enthusiast, supporter, hobby, contact, member, volunteer, trustee, governor, zuständig, Ansprechpartner(in), interlocuteur, interlocutrice, contacto, referente, aanspreekpunt, ansvar, ansvarar, ansvarlig, kontakt, odpowiedzialn(y|a)
+en  she, he, her, his, they, who, whose, has, have, had, was, were, is, are, been, since, before, after, from, with, about, into, until, while, when, also, year(s), months, joined, worked, works, working, built, builds, founded, leads, led, leading, runs, ran, running, writes, wrote, brings, brought, loves, likes, enjoys, holds, held, studied, graduated, born, lives
+en  responsible, experience, degree, training, handles, manages, managed, oversees, oversaw, served, serves, started, became, currently, previously, formerly, behind, it
+de  sie, er, ihr(e), sein(e), hat, ist, war, wurde, seit, mit, nach, vor, als, bis, leitet, leitete, führt, führte, gründete, gegründet, arbeitet, arbeitete, studierte, studiert, verantwortet, verantwortlich, kümmert, betreut, jahre(n), zuvor, danach, auch
+fr  elle, est, était, été, depuis, avec, dirige, dirigé(e), fondé(e), créé(e), ans, années, après, avant, puis, responsable, travaille
+es  ella, ha, es, fue, desde, con, dirigió, fundó, lleva, años, después, antes, trabaja, trabajó, ela, ele, foi, com, fundou, anos, depois, trabalha, dal, guida, fondato, fondata, anni, dopo, prima, lavora, laureata, laureato, responsabile
+nl  zij, hij, heeft, sinds, met, leidt, leidde, richtte, jaar, jaren, werkt, werkte, hon, hun, han, har, är, sedan, siden, med, leder, startade, startet, startede, grundade, grunnla, grundlagde, år, jobbar, jobber, arbetar, arbeider, arbejder, tidigare, tidligere, oli, johtaa, perusti, vuotta, vuodesta
+pl  od, jest, był(a), prowadzi, założył(a), lat, pracuje, wcześniej, odpowiada, je, byl(a), bol(a), vede, vedie, založil(a), let, rokov, předtím, volt, óta, vezeti, alapította, din, este, conduce, fondat, ani, она, года, основал(а), руководит, работает, лет, вона, заснував, років, beri, yönetiyor, kurdu
+
 [organisations]
 en  Group, Capital, Ventures, Partners, Holding(s), Labs, Technologies, Foundation, University, Institute, College, School, Schools, Bank, Association, Fund, Investments, Industries, Solutions, Systems, Software, Consulting, Media, Studio(s), Agency, Clinic, Hospital, Center, Centre, Council, Club, Society, Church, Museum, Magazine, Hotel, Restaurant
 en  Pharmacy, Logistics, Properties, Realty, Enterprises, International, Network, Organization, Organisation, Academy, Trust, Union, Federation, company, startup, customer, client
@@ -288,7 +305,7 @@ fr  société, cabinet, agence, studio, spółka, société d'avocats, cliente, 
 
 [before a name]
 en  Mr, Mrs, Ms, Miss, Mx, med, dent, Sir, Dame, Lord, Lady, Rev, Reverend, Father, Hon, Capt, Captain, Col, Colonel, Major, Dr, Drs, DDr, Doctor, Prof, Professor, Professeur, Eng, Engr, Er, CA, Shri, Smt, Datuk, Dato
-de  Herr, Frau, Hr, Fr, Univ, Dipl, Ing, DI, Mag, MMag, BSc, MSc
+de  Herr, Herrn, Frau, Hr, Fr, Univ, Dipl, Ing, DI, Mag, MMag, BSc, MSc
 fr  M, Mme, Mlle, Monsieur, Madame, Maître, Me, Sr, Sra, Srta, Señor, Señora, Dña, Doña, Lic, Arq, Abog, Exmo, Exma, Eng, Sig, Signor, Signora, Dott, Dottor, Avv, Arch, Rag, Geom, Ir, mevr, mevrouw, dhr, heer, mr
 pl  mgr, inż, pan, pani, Bc, Mgr, MUDr, JUDr, RNDr, PhDr, PharmDr, MVDr, CSc, dipl, ing, dl, dna, ш, д р, др, проф, инж, арх, г н, г жа, гн, гжа, пан, пані, κ, κα, дипл
 
@@ -296,6 +313,7 @@ pl  mgr, inż, pan, pani, Bc, Mgr, MUDr, JUDr, RNDr, PhDr, PharmDr, MVDr, CSc, d
 de  rer, nat, med, dent, vet, phil, jur, iur, oec, pol, habil, hc, h c, Kfm, Kffr, Betriebsw, Wirt, Bw, FH, TU, techn, mont, sc, theol, paed, ssa, ra
 
 [behind a name]
+en  BDS, BChD, LDS, MFDS, MJDF, MFGDP, MRCVS, BVSc, BVetMed, MNAEA, FNAEA, FCIOB, MCIOB, MCIPD
 en  PhD, Ph D, DPhil, MBA, EMBA, MD, M D, DO, DDS, DMD, DVM, JD, J D, LLM, LL M, LLB, Esq, CPA, CFA, CFP, FCA, ACA, ACCA, FCCA, CMA, PMP, RN, PE, PEng, CEng, FRICS, MRICS, MSc, M Sc, MS, BSc, B Sc, MA, M A, BA, B A, BS, MPH, MPA, MEng, BEng, Jr, Sr, II, III, IV, OBE, MBE, CBE, FRCS, AIA, SHRM, CISSP, FH, Dipl Ing, Dr, CSc, Ing
 
 [starts no name]
@@ -304,6 +322,10 @@ en  San, Santa, Saint, Los, Las, Fort, Port, Mount, North, South, East, West, Gr
 en  the, our, your, their, his, her, its, a, an, all, more, new, about, for, with, from, by, at, on, to, of, and, or, how, why, what, who, when, where, this, that, these, those, we, you, it, is, are, was, read, see, view, meet, get, dear, hello, hi, no, not, yes, as, if, in, be, my, me, us, so, up, do, please, every, after, before, under, over, both, since, during, while, there, here
 de  im, am, an, auf, aus, bei, für, mit, nach, seit, über, um, von, vom, vor, zu, zum, zur, der, die, das, den, dem, des, ein, eine, einen, und, oder, unser(e)(en)(er), ihr(e)(en), mein(e), sie, wir, ich, alle(s), mehr, neue(r)(s), jetzt, hier, so, wie, was, wer, warum, wo, weitere, sehr, durch, kein(e), sowie, bis
 fr  le, la, les, un, une, du, notre, votre, vos, nos, mon, ma, mes, ce, cette, ces, tous, toutes, plus, pour, sur, avec, sans, dans, chez, el, los, las, unos, unas, nuestr(o|a)(s), tu, su, sus, il, lo, gli, uno, nostr(o|a|i|e), tutti, con, da, os, um, uma, noss(o|a)(s), seu, sua, een, het, ons, onze, uw, voor, met, naar, over, det, en, ett, et, var, vara, vores, vore, din, ditt, till, til, med, och, og, więcej, nasz(a|e), naši, naše, vår, våra, våre
+
+# On a button. Only the rules that do without a model look here.
+[on a button]
+en  visit, explore, discover, try, browse, subscribe, compare, request, download, donate, apply, back, next, previous, switch, choose, select, check, start, stay, let, load, print, submit, become, find
 
 [nobody]
 en  team, about, contact, read, more, view, follow, connect, profile, linkedin, bio, biography, email, e mail, mail, twitter, github, facebook, instagram, youtube, tiktok, podcast, medium, website, site, blog, download, vcard, phone, call, send, full, learn, open, close, share, message, book, schedule, watch, listen, video, show, hide, less, school, academy, high, board, member, members, dad, mom, father, mother, husband, wife
@@ -366,6 +388,12 @@ pl  odszedł, odeszła, odchodzi, zrezygnował(|a), ustąpił(|a), na emeryturze
 # ---- Headings: whose people stand under them ---------------------------------------------------------------------------------
 
 [people of others]
+en  kind words, feedback, endorsements, recommendations, in their words, praise, raving fans, word on the street, parents say, customer love, our franchisees, previous owners, sponsors, suppliers
+de  Stimmen, was andere über uns sagen, Kundenfeedback, Meinungen, Empfehlungen, das sagen unsere Gäste, was Patienten sagen, Gästestimmen, Erfahrungsberichte, Teilnehmerstimmen, Pressestimmen, unser Netzwerk, Netzwerkpartner, Partnerbetriebe, Partnerfirmen, Lieferanten, Sponsoren
+fr  ils témoignent, ils nous recommandent, recommandations, ce qu'ils en pensent, livre d'or, nos fournisseurs, nos franchisés, lo que dicen de nosotros, qué dicen de nosotros, confían en nosotros, ellos confían en nosotros, recomendaciones, nuestros proveedores, parlano di noi, hanno scelto noi, opinioni, i nostri fornitori, testemunhos, o que dizem sobre nós, opiniões
+nl  klantervaringen, referenties, aanbevelingen, leveranciers, kundomdömen, referenser, rekommendationer, röster om oss, referanser, tilbakemeldinger, dette sier kundene våre, hva sier kundene våre, kundeuttalelser, omtaler, anbefalinger, kundeudtalelser, udtalelser, referencer, asiakaspalaute, asiakastarinat, asiakkaiden kokemuksia, mitä asiakkaamme sanovat
+pl  referencje, rekomendacje, powiedzieli o nas, napisali o nas, řekli o nás, napsali o nás, hodnocení zákazníků, recenze, zkušenosti klientů, referencie, povedali o nás, recenzie, rólunk mondták, mit mondanak rólunk, ajánlások, ce spun clienții, ce spun clienții noștri, referințe, preporuke, rekli su o nama, priporočila, klientide tagasiside, tagasiside
+ru  какво казват клиентите, референции, казаха за нас, нам доверяют, рекомендации, благодарности, говорят о нас, нам довіряють, рекомендації, τι λένε για εμάς, είπαν για εμάς, σχόλια πελατών, müşteri yorumları, müşterilerimiz ne diyor, bizim için ne dediler, görüşler, מה אומרים עלינו, חוות דעת, ماذا يقول عملاؤنا, قالوا عنا, 導入事例, 推薦の声, 客户评价, 客户见证, 客户案例, 客户反馈, 고객후기, 추천사
 en  investor(s), backer(s), backed by, adviser(s), advisor(s), advisory, mentor(s), customer(s), client(s), testimonial(s), review(s), speaker(s), ambassador(s), alumni, loved by, trusted by, used by, chosen by, supported by, portfolio, success stories, customer stories, case study, case studies, wall of love, our members, featured members, meet the members, our guests, guest(s), cohort(s), judges, jury, panel, panelists, sponsors, featured in, as seen in, press contact(s), media contact(s), author(s), contributor(s), they say
 de  Investoren, Beirat, Mentoren, Kunden, Kundenstimmen, unsere Kunden, das sagen unsere Kunden, Kundenmeinungen, Bewertungen, Rezensionen, Referenzen, Erfolgsgeschichten, Autor(en), Pressekontakt, Ansprechpartner Presse, Botschafter
 fr  investisseurs, clients, témoignages, avis, avis clients, ils nous font confiance, ils parlent de nous, auteur(s), inversores, clientes, testimonios, opiniones, reseñas, casos de éxito, autores, investitori, clienti, testimonianze, recensioni, dicono di noi, autori, depoimentos, avaliações
@@ -377,6 +405,13 @@ en  loved by, trusted by, used by, backed by, chosen by, portfolio, wall of love
 
 [partners in a heading]
 en  partner(s), our partners, business partners, partnerships, Kooperationspartner, partenaires, socios, partners comerciales, parceiros, partnerzy, partneři, partneri, partnerek, parteneri, партньори, партнеры, партнери, συνεργάτες, community, network
+
+[daughters in a heading]
+en  subsidiary, subsidiaries, our subsidiaries, group companies, companies of the group, companies in the group, our companies, the companies, sister companies, affiliate(s), affiliated companies, joint venture(s), portfolio companies, holdings
+de  Tochtergesellschaft(en), Tochterunternehmen, Tochterfirmen, Schwesterfirmen, Schwesterunternehmen, Beteiligungen, Gruppenunternehmen, Konzerngesellschaften, Unternehmen der Gruppe, Gesellschaften der Gruppe, unsere Gesellschaften, unsere Unternehmen
+fr  filiales, nos filiales, sociétés du groupe, entreprises du groupe, nos sociétés, empresas del grupo, sociedades del grupo, nuestras empresas, empresas filiales, subsidiárias, empresas do grupo, società del gruppo, aziende del gruppo, società controllate, le nostre aziende
+nl  dochterondernemingen, dochterbedrijven, dochtermaatschappijen, zusterbedrijven, onze bedrijven, dotterbolag, våra dotterbolag, våra bolag, koncernbolag, datterselskap, datterselskaper, våre selskaper, datterselskaber, vores selskaber, tytäryhtiöt
+pl  spółki zależne, spółki grupy, spółki córki, dceřiné společnosti, společnosti skupiny, dcérske spoločnosti, spoločnosti skupiny, leányvállalatok, cégcsoport tagjai, filiale, companii din grup, дъщерни дружества, дочерние компании, компании группы, дочірні компанії, bağlı ortaklıklar, iştirakler
 
 [our own people]
 en  portfolio manager(s), team(s), people, leadership, leaders, founder(s), management, staff, crew, who we are, employees, colleagues, executives, directors, managing partners
@@ -418,6 +453,7 @@ nl  over ons, over, wie zijn wij, wie we zijn, om oss, om, om os, om företaget,
 pl  o nas, o firmie, firma, o mnie, o nás, o společnosti, o spoločnosti, profil společnosti, rólunk, bemutatkozás, cégünk, cégismertető, despre noi, despre, compania, за нас, за фирмата, о нас, о компании, про нас, про компанію, о nama, o nama, o podjetju, o tvrtki, apie mus, apie įmonę, par mums, par uzņēmumu, meist, ettevõttest, σχετικά με εμάς, η εταιρεία, εταιρεία, ποιοι είμαστε, hakkımızda, kurumsal, biz kimiz, firma hakkında, şirketimiz, אודות, אודות החברה, אודותינו, על החברה, מי אנחנו, עלינו, من نحن, عن الشركة, 会社概要, 企業情報, 会社情報, 会社案内, 关于我们, 公司简介, 公司介绍, 關於我們, 회사소개, tentang kami, về chúng tôi, giới thiệu, เกี่ยวกับเรา
 
 [page law]
+tr  künye, yasal bilgiler
 de  Impressum, Imprint, Anbieterkennzeichnung, legal notice, site notice, Impressum und Datenschutz, Impressum Datenschutz, Impressum und Rechtliches, Impressum AGB, Kontakt und Impressum, Impressum und Kontakt
 fr  mentions légales, mention légale, infos légales, informations légales, aviso legal, nota legal, información legal, note legali, informazioni legali, informação legal, avisos legais, colofon
 pl  impresszum, dane firmy, impresum, pravno obvestilo, правна информация, 特定商取引法に基づく表記, 特定商取引法

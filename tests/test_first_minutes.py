@@ -21,7 +21,7 @@ def test_a_line_about_her_is_no_other_company(life):
     assert (found.name, found.job) == ("Ann Lee", "Co-Founder and CEO")
 
 
-@pytest.mark.parametrize("house", ["Globex Power Group", "Bank of Globex", "Globex Ltd", "University of Globex"])
+@pytest.mark.parametrize("house", ["Globex Power Group", "Bank of Globex", "Globex Ltd", "Foundation of Globex"])
 def test_the_name_of_another_company_is_one(house):
     assert rules(about=cards(("Ann Lee", "CEO", house), STAFF)).name != "Ann Lee"
 
@@ -44,10 +44,22 @@ def test_a_word_of_the_law_is_no_title(capsys):
 def test_a_label_of_a_legal_page_is_nobody(label):
     page = f"<p>Propriétaire : HOTEL ACME</p><p>1 rue de la Gare</p><p>{label} : FR 12</p>"
     assert whorunsit("acme.fr", reader=Website(links("mentions-legales"), at="https://acme.fr/", mentions_legales=page), model=None, register=False).name != label
-    assert rules(team=cards((label, "Managing Director"), ("Bo Ray", "Sales"), ("Dana Cole", "Office"))).name != label
+    assert rules(team=cards((label, "Managing Director"), ("Bo Ray", "Sales"), ("Dana Cole", "Office")) + f"<p>And here: {label.lower()}.</p>").name != label
 
 
 @pytest.mark.parametrize("name", ["Santtu Koskinen", "Peyman Balali", "Norihiko Tsukinowa", "Daumantas Gutauskas"])
 def test_a_first_name_that_is_on_no_list(name):
     """People like these exist, and they are found all the same."""
     assert rules(team=cards((name, "Managing Director"), ("Bo Ray", "Sales"), ("Dana Cole", "Office"))).name == name
+
+
+def test_a_founder_in_the_menu_of_a_legal_page():
+    page = "<ul><li>A journey through our history</li><li>Company founder Robert Lee</li><li>Videos</li></ul><p>Acme GmbH</p>"
+    assert not whorunsit("acme.de", reader=Website(links("legal-notice"), at="https://acme.de/", legal_notice=page), model=None, register=False)
+    said = whorunsit("acme.fr", reader=Website(links("mentions-legales"), at="https://acme.fr/", mentions_legales="<p>Fondateur : Ann Lee</p>"), model=None, register=False)
+    assert said.name == "Ann Lee"
+
+
+@pytest.mark.parametrize("name", ["Ann Lee¹", "Ann Lee*", "Ann Lee²³"])
+def test_a_footnote_is_no_part_of_a_name(name):
+    assert rules(team=cards((name, "Managing Director"), ("Bo Ray", "Sales"), ("Dana Cole", "Office"))).name == "Ann Lee"

@@ -81,18 +81,27 @@ def whorunsit(website: str, company: str | None = None, *, reader: Reads | None 
     asked = given.paying_from(purse) if given else None
     company = " ".join((company or "").split())[:120]
 
-    with web.one_website():
-        site = Site(start, reader or Reader())
-        reading = Reading(site.front, site.get) if site.front.text else None
-    domains = {registrable(site.website), registrable(site.front.url)}
+    said: dict[int, list[Person]] = {}
 
     def is_hidden(text: str) -> bool:
         return _speaks_of_one(text, domains)
 
+    def by_rules(so_far: Reading) -> list[Person]:
+        """What the rules make of the pages up to here. They are asked again only when a page more has been read."""
+        pages = len(so_far.sheets)
+        if pages not in said:
+            said.clear()
+            said[pages] = core.from_rules(site.website, company, so_far, is_hidden)
+        return said[pages]
+
+    with web.one_website():
+        site = Site(start, reader or Reader())
+        domains = {registrable(site.website), registrable(site.front.url)}
+        reading = Reading(site.front, site.get, None if asked else lambda so_far: bool(by_rules(so_far))) if site.front.text else None
     people: list[Person] = []
     if reading:
         by_model = core.from_site(site.website, company, reading, asked, is_hidden) if asked else None
-        people = core.from_rules(site.website, company, reading, is_hidden) if by_model is None else by_model
+        people = by_rules(reading) if by_model is None else by_model
         if register and not any(one.level == core.SURE for one in people):
             people = core.with_register(people, registers.officers(site.website, company, reading.sheets, country=country), company, core.called(site.website, reading))
     people = [replace(one, job="" if is_hidden(one.job) else _plain(one.job), but="the wording leaves a doubt" if is_hidden(one.but) else one.but, pages=tuple(_quiet(page, is_hidden) for page in one.pages))
@@ -112,7 +121,7 @@ def _why(site: Site) -> str:
     """Why there is nobody. Where somebody asked not to be named it is the ordinary reason, word for word."""
     page = site.front
     if page.text:
-        return "no page that we could read says who runs it"
+        return "nobody was found on the pages that were read"
     return f"the website could not be read: {REASONS[page.reason]}" + (f" ({page.note})" if page.note else "")
 
 

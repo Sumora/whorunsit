@@ -3,7 +3,7 @@
     page = Reader().get("https://acme.com/team")
     print(page.text or page.reason)
 
-Polite: it says who it is, asks robots.txt first and takes no for an answer, leaves a pause between two requests to
+Polite: it says who it is, asks robots.txt first and obeys it, leaves a pause between two requests to
 one host, and opens neither LinkedIn nor pages to sign in. It keeps no cookies and runs no scripts.
 
 Careful: it opens public websites only. Every address behind a name is checked, the connection goes to the very

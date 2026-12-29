@@ -11,7 +11,7 @@ from collections.abc import Iterable, Iterator
 from functools import lru_cache
 from importlib import resources
 
-from .titles import OF_A_PART, RUNS
+from .titles import OF_A_PART, RUNS, slug
 from .words import TWO_LETTERS, WORD, find, fold, fold_with_places, listed
 
 _JOBS = (*RUNS, "chairs", *OF_A_PART, "helps", "former", "deputy", "interim")
@@ -19,6 +19,7 @@ _NOT_A_NAME = (*_JOBS, "nobody", "organisations", "legal forms", "fields", "othe
                "others on a legal page")
 _PARTICLES = frozenset("de da do dos das del della di du la le van von der den ten ter bin ibn binti al el ul y e i zu zum af av san st".split())
 _LITTLE = frozenset("and or to for with from my our your the und oder mit et ou pour con por per og och".split())        # "Pay My Bill"
+_FOOTNOTE = re.compile("(?<=\\w)[\u00b9\u00b2\u00b3\u2070-\u2079\u2020*]+(?=\\s|$)")         # "Ann Lee\u00b9"
 _NICKNAME = re.compile(r"\s[\"'‘’“”„(][^\"'‘’“”()]{1,20}[\"'‘’“”)](?=\s)")
 _NAME_WORD = re.compile(r"[^\W\d_](?:[\w'’.‐-]{0,30}[^\W\d_]|\.)?\.?")
 _STRETCH = re.compile(r"[^\W\d_][\w'’.‐-]*(?: [^\W\d_][\w'’.‐-]*)*")
@@ -58,7 +59,7 @@ def is_known(name: str) -> bool:
 @lru_cache(maxsize=16384)
 def clean(text: str) -> str:
     """The person whose name this is and nothing else, without titles and degrees. "" when it is nobody's name."""
-    text = re.split("[,|]", _NICKNAME.sub(" ", " ".join(text.split())[:120]))[0]
+    text = re.split("[,|]", _NICKNAME.sub(" ", " ".join(_FOOTNOTE.sub("", text[:400]).split())[:120]))[0]
     words, titled = text.strip(" .:;-–—*•\"'“”").split(), False
     while words and (_is_title(words[0], "before a name") and (len(words) > 2 or len(words[0].strip(".")) > 1)
                      or titled and not words[0].istitle() and _is_title(words[0], "behind a title")):
@@ -87,9 +88,32 @@ def _means_something(words: list[str]) -> bool:
     if first in listed("starts no name") or words[0] == "AI" or not _LITTLE.isdisjoint(map(fold, words[1:])):
         return True
     hits = find(plain, *_NOT_A_NAME)
-    if _is_first_name(first) and first not in listed("nobody"):         # Jordan Lee, Ann Baker, Bo Church
-        hits = [hit for hit in hits if hit.end != len(first) and not (hit.end == len(plain) and plain[hit.start:] in listed("also family names"))]
+    if _is_first_name(first) and first not in listed("nobody"):         # Jordan Lee, Ann Baker, Bo Church, Maria Sá
+        hits = [hit for hit in hits if hit.end != len(first) and not (hit.end == len(plain) and (plain[hit.start:] in listed("also family names") or hit.kind == "legal forms" and _MAY_BE_A_SURNAME.fullmatch(words[-1])))]
     return bool(hits)
+
+
+#: Maria Sá, Andrea Sas and Kevin Sia are people, "Maria SA" and "Rosa Ltd" are not.
+_MAY_BE_A_SURNAME = re.compile(r"(?!Ltd|Inc|Srl|Kft|Zrt|Pty|Pte|Pvt|Oyj?$|Llc|Plc|Sdn|Bhd)[^\W\d_][^\W\d_A-Z]{1,2}")
+_IN_LETTERS = re.compile(r"\bges\.? ?m\.? ?b\.? ?h\b|\bm\. ?b\. ?h\b")
+
+
+@lru_cache(maxsize=16384)
+def is_a_firm(line: str) -> bool:
+    """A name with a legal form behind it and nothing else: "Globex s.r.o.", "Thompson Lee, Inc.", "Globex GesmbH". Not "Our company", nor Maria Sá, nor "Ann Lee, CEO, Globex Ltd"."""
+    if len(line) > 120:
+        return False                        # and no name; a heading may have a million letters
+    parts = [part for part in re.split(r"[,|(:;]|\s[-–—]\s", line) if WORD.search(part)]
+    if len(parts) > 1 and not (len(parts) == 2 and " ".join(WORD.findall(fold(parts[1]))) in listed("legal forms")):
+        return False
+    if _IN_LETTERS.search(fold(line)):
+        return True
+    words, name = WORD.findall(fold(line)), slug(line)
+    if len("".join(words)) == len(name) or is_known(line) and _MAY_BE_A_SURNAME.fullmatch(line.split()[-1]):
+        return False
+    while words and len("".join(words)) > len(name):
+        words.pop()
+    return any(len(word) > 2 and word not in listed("starts no name") and word not in listed("small words") for word in words)
 
 
 def names_in(text: str) -> list[str]:
@@ -206,6 +230,23 @@ def surely_same(one: str, other: str) -> bool:
         return True
     first, second = (_plain_words(_SHORT_FOR.get(word, word))[0] for word in (WORD.findall(fold(name))[0] for name in (one, other)))
     return first == second and len(first) > 1
+
+
+def family(name: str) -> frozenset[str]:
+    """Its family names: "ortega" and "gil" of Antonio Ortega Gil, "kovacs" of Kovács Péter. No first name and no "de la"."""
+    words = [word for word in WORD.findall(fold(name)) if len(word) > 1 and word not in _PARTICLES]
+    if len(words) > 1 and _is_first_name(words[-1]) and not _is_first_name(words[0]):
+        return frozenset(words[:1])
+    return frozenset(word for at, word in enumerate(words) if at and (at == len(words) - 1 or not _is_first_name(word)))
+
+
+_HERS = re.compile(r"(\w{3,}?)[aiyo]? \1(?:ov|ev)a|(\w{4,}?)[iyo]? \2[aа]|(\w{2,}(?:sk|ck|n|l|r))[iy] \3a|(\w{3,})(?:as|is|us|ys) \4(?:iene|aite|yte|ute|e)|(\w{3,})s \5a|(\w{3,})(?:ии|ыи) \6ая|(\w{3,})ος \7ου")
+
+
+def one_family(one: str, other: str) -> bool:
+    """They share a family name, also where hers has another ending: Novák and Nováková, Kowalski and Kowalska, Петров and Петрова, Kazlauskas and Kazlauskienė, Bērziņš and Bērziņa."""
+    mine, theirs = family(one), family(other)
+    return bool(mine & theirs) or any(_HERS.fullmatch(f"{his} {hers}") for some, more in ((mine, theirs), (theirs, mine)) for his in some for hers in more)
 
 
 def one_person(one: str, other: str) -> bool:

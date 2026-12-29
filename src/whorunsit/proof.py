@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from . import names, titles
-from .passages import BY_LAW, Passage, is_of_others, person_in
+from .passages import BY_LAW, FOUNDED_BY, Passage, is_a_board, is_of_others, person_in
 from .words import WORD, find, fold, fold_with_places, listed
 
 QUOTED = 160            # letters of the page that go into a proof
@@ -34,14 +34,15 @@ class Found:
     title: str = ""         # the whole title of which `job` may be a part
     rank: int = 0           # 1 for a chief executive ... as titles.leads has it; 0 for somebody who does not run the company
     words: str = ""         # what stands there
+    told: bool = False      # only a sentence says so, which may speak of years ago
 
 
-def prove(passage: Passage, name: str, job: str, ours: Sequence[str]) -> Found | None:
-    """The person, when the passage really says it. `ours`: the names of the company."""
-    claim = _Claim(passage, name, job, ours)
+def prove(passage: Passage, name: str, job: str, ours: Sequence[str], in_law: Sequence[str] = ()) -> Found | None:
+    """The person, when the passage really says it. `ours`: the names of the company; `in_law`: those in its small print, which make a line with one of them no other company."""
+    claim = _Claim(passage, name, job, ours, in_law)
     if claim.against:
         return None
-    job = titles.alone(claim.job)
+    job = titles.alone(without_her_sign(claim.job, claim.person, claim.is_of_ours))
     return Found(claim.person, job, passage, claim.title, claim.rank, quote(passage, claim.name, job))
 
 
@@ -53,8 +54,8 @@ def against(passage: Passage, name: str, job: str, ours: Sequence[str]) -> str:
 class _Claim:
     """This passage says that this person has this job."""
 
-    def __init__(self, passage: Passage, name: str, job: str, ours: Sequence[str]) -> None:
-        self.passage, self.ours, self.person = passage, ours, names.clean(name)
+    def __init__(self, passage: Passage, name: str, job: str, ours: Sequence[str], in_law: Sequence[str] = ()) -> None:
+        self.passage, self.ours, self.in_law, self.person = passage, ours, in_law, names.clean(name)
         self.text = " ".join(passage.text.split())
         self.plain, self._places = fold_with_places(self.text)
         self.name = self._as_written(" ".join(name.split()))
@@ -74,11 +75,16 @@ class _Claim:
             return "no job"
         if self.passage.who and WORD.findall(fold(self.person))[-1] not in WORD.findall(fold(self.passage.who)):
             return "the job of somebody else"       # the last name decides: a picture says "Ann Lee", the card "Annabel (Ann) M. Lee"
-        if is_of_others(self.passage.head):
-            return "stands under people of others"
+        if is_of_others(self.passage.head) and not self._names_us or self.passage.under_a_firm and self._is_another(self.passage.head):
+            return "stands under people of others"      # or under "Globex Polska Sp. z o.o."
         if self.by_a_verb:
             return "long ago" if _LONG_AGO.search(self.plain) else ""
         return self._apart() or self._not_here_today()
+
+    @cached_property
+    def _names_us(self) -> bool:
+        """"Founder & CEO, Acme", under "The panel" or "Speakers"."""
+        return any(len(one) > 3 and fold(one) in fold(self.title) for one in self.ours) and bool(titles.leads(self.title, self.ours))
 
     # What stands there.
 
@@ -110,6 +116,8 @@ class _Claim:
     @cached_property
     def by_a_verb(self) -> bool:
         """"The salon was founded by Ann Lee in 2016" calls her its founder."""
+        if self.wanted == "founder" and not self.passage.who and any(there.start() < self.text.find(self.name) for there in FOUNDED_BY.finditer(self.text)):
+            return True                         # `rules.founded_by` has read the sentence
         return (self.wanted not in self.plain and any(post.rank == "founded" for post in titles.posts(self.job))
                 and any(len(self.plain[hit.end:at].split()) <= 3 for at in _all(self.plain, self.said) for hit in find(self.plain[max(0, at - 120):at], "founded by")[-1:]))
 
@@ -153,12 +161,17 @@ class _Claim:
             line = behind if self.wanted in fold(behind) else f"{before} | {behind}"
         for other in filter(names.is_known, names.names_in(line)):          # "Ann Lee CEO Bo Ray CTO"
             line = line.partition(other)[0]
-        return line.strip(" ,;:|-–—")
+        return without_her_sign(line, self.person, self.is_of_ours).strip(" ,;:|-–—")
+
+    @property
+    def is_of_ours(self) -> bool:
+        """Among our own people, as far as a heading or the address of the page says so."""
+        return self.passage.kind == "team" or bool(find(fold(self.passage.head), "our own people"))
 
     @cached_property
     def _by_law(self) -> frozenset[str]:
         """The words by which a legal page names who stands for the company. They are no title that could be one somewhere else."""
-        return frozenset(hit.kind for hit in find(self.wanted, *BY_LAW)) if self.passage.kind == "law" else frozenset()
+        return frozenset(hit.kind for hit in find(self.wanted, "publisher", *BY_LAW)) if self.passage.kind == "law" else frozenset()
 
     def _not_here_today(self) -> str:
         if self._by_law:
@@ -166,20 +179,41 @@ class _Claim:
         posts = titles.posts(self.title, self.ours)
         if not posts:
             return "not today"
-        if self.passage.who:
-            after = self.passage.lines[self.passage.lines.index(self.passage.who) + 1:]
-            under = next((below for above, below in zip(after, after[1:]) if self.wanted in fold(above)), "")
-            if not titles.posts(under) and find(fold(under), "organisations", "legal forms") and _is_a_name(under) and self._is_another(under):
-                return "at another company"         # "CEO", and under it "Globex Power Group"
-        elif self._names_another():
+        if self._stands_at_another() if self.passage.who else self._names_another():
             return "at another company"
         runs = [post for post in posts if post.rank in titles.RUNS]
         a_company = self.passage.kind != "law" or find(fold(self.title), "organisations", "legal forms", "at")
-        if runs and a_company and not any(post.whole for post in posts):
+        other = titles.by_another_name(self.title, (*self.ours, *self.in_law))
+        if other == "presides" and _A_COUNCIL.search(fold(self.passage.head)) and not _A_COUNCIL.search(fold(" ".join(self.ours))):
+            return "the chair of the parents, or of the works council"
+        if runs and a_company and not any(post.whole for post in posts) and not other:
             return "not the whole company, or another one"
         _, at, job = self._nearest
         around = self.plain[max(0, min(at, job) - 60):max(at + len(self.said), job + len(self.wanted)) + 60]
         return "long ago" if all(post.rank == "founded" for post in posts) and _LONG_AGO.search(around) else ""
+
+    def _stands_at_another(self) -> bool:
+        """A line of her card names another company: "Globex Power Group" right under "CEO" or "Dana Cole, CEO", or "Globex s.r.o." between her name and her job."""
+        card = self.passage.lines[self.passage.lines.index(self.passage.who):]
+        job = next((at for at, line in enumerate(card) if self.wanted in fold(line)), 0)            # 0 as well where it stands above her name
+        under = [_its_name(line) for line in card[job + 1:job + 2] if _names_a_house(line) and (_its_name(line) != line or not _tells_of_her(line)) and not self._has_studied_there(line)]
+        between = [line for line in card[1:job] if names.is_a_firm(line)]
+        return any(self._is_another_house(line) for line in under + between)
+
+    def _is_another_house(self, line: str) -> bool:
+        if titles.posts(line) or WORD.findall(fold(line))[-1:] and WORD.findall(fold(line))[-1] in listed("beside a job"):
+            return False                        # "Software Engineer" is what somebody does
+        if self._has_studied_there(line) or find(fold(line), "former")[:1] and fold(line).startswith(("former", "ex", "ehemalig", "ancien")):
+            return False                        # "Former consultant at Globex Ltd" is what she was
+        return self._is_another(re.sub(r"^(?:the|die|la|le|el|il)\s", "", line, flags=re.I))
+
+    def _has_studied_there(self, line: str) -> bool:
+        """"Harvard Business School" below "CEO" and "Principal Dentist", "University of Leeds, BDS" below any title, and any school where several of our own people have one. Elsewhere the "President"
+        above "Globex University" runs that."""
+        plain = fold(line)
+        if not _A_SCHOOL.search(plain) or names.is_a_firm(line):
+            return False
+        return self.is_of_ours and self.passage.schools or bool(_A_DEGREE.search(plain)) or not _OF_A_SCHOOL.search(fold(self.title)) or any(post.rank in ("runs", "founded", "owns") for post in titles.posts(self.title, self.ours))
 
     def _names_another(self) -> bool:
         """What stands right behind the job, or right before it, names another organisation: "CEO Globex", "Founder at Globex", "Globex CEO Dana Cole"."""
@@ -188,6 +222,10 @@ class _Claim:
         behind = re.split(r"\s\|\s|[.!?;:](?:\s|$)|[“”\"]", self._words(ends, ends + 90))[0]
         tie = _TIE.match(behind)
         who = _capitals(behind[tie.end():].split()) if tie else ""
+        if self.passage.kind == "law" and self._nearest[1] < job:          # "Dana Cole, Owner and Managing Director", and in the next line "Globex Ltd"
+            line, below = next(((line, below) for line, below in zip(self.passage.lines, self.passage.lines[1:]) if self.said in fold(line) and self.wanted in fold(line)), ("", ""))
+            if names.is_a_firm(below) and titles.leads(line.partition(self.name)[2], self.ours) and self._is_another_house(below):
+                return True
         if who and self._is_another(who):
             # "Ann Lee CEO Bo Ray CTO" is a row of people, and behind the second one stands his own job.
             return bool(tie and tie[1]) or not find(fold(behind.partition(who)[2])[:20], *titles.RUNS, *titles.OF_A_PART)
@@ -196,13 +234,13 @@ class _Claim:
         return bool(who) and self._is_another(re.sub("['’]s$", "", who))
 
     def _is_another(self, who: str) -> bool:
-        words, mine = WORD.findall(fold(who)), [titles.slug(one) for one in self.ours]
-        if not words or words[0] in _NO_COMPANY or words[0] in WORD.findall(self.said) or names.is_known(names.clean(who)):
+        words, mine = WORD.findall(fold(who)), [titles.slug(one) for one in (*self.ours, *self.in_law)]
+        if not words or words[0] in _NO_COMPANY or words[0] in WORD.findall(self.said) or names.is_known(names.clean(who)) and not names.is_a_firm(who):
             return False
         letters = titles.slug(who)
-        if any(letters == one or min(len(letters), len(one)) >= 4 and (letters.startswith(one[:5]) or one.startswith(letters)) for one in mine):
-            return False
-        if set(words) & {word for one in self.ours for word in WORD.findall(fold(one)) if len(word) > 3}:
+        if any(letters == one or min(len(letters), len(one)) >= 4 and (letters.startswith(one[:5]) or one in letters or one.startswith(letters)) for one in mine):
+            return False                    # "Impressum der Acme GmbH" is no other company either
+        if set(words) & {word for one in (*self.ours, *self.in_law) for word in WORD.findall(fold(one)) if len(word) > 3 and word not in listed("legal forms")}:
             return False
         return bool(find(fold(who), "organisations", "legal forms")) or not find(fold(who), "lands", "fields", *titles.RUNS, *titles.OF_A_PART, "beside a job")
 
@@ -211,18 +249,89 @@ class _Claim:
         """How surely they run the company, as `titles.leads` has it."""
         if self.by_a_verb:
             return titles.RUNS.index("founded") + 1
-        rank = titles.leads(self.title, self.ours)
+        other = titles.by_another_name(self.title, (*self.ours, *self.in_law))
+        rank = titles.RUNS.index(other) + 1 if other else titles.leads(self.title, self.ours)
         if rank or self.passage.kind != "law":
             return rank
-        said = next((hit.kind for hit in find(self.wanted, *BY_LAW, *titles.RUNS)), "")
+        said = next((hit.kind for hit in find(self.wanted, "publisher", *BY_LAW, *titles.RUNS)), "")
+        if said == "publisher":
+            return len(titles.RUNS) + 1                     # by French law whoever runs the company, and sometimes somebody of its press office: the last one to be named
         if said in titles.RUNS:
             return titles.RUNS.index(said) + 1          # "Geschäftsführung/Juristische Person"
-        return 2 if said in BY_LAW[:2] and not re.search("publi|redac|utgivare", self.wanted) else len(titles.RUNS) + 1
+        return 2 if said in BY_LAW[:2] and not re.search("publi|redac|utgivare", self.wanted) else len(titles.RUNS) + 2
 
 
-def _is_a_name(line: str) -> bool:
-    """"Globex Power Group" and "Bank of Globex", but not "Builds the software and the agent behind it"."""
-    return all(not word[0].islower() or word in ("of", "and", "the", "for", "de", "der", "des", "du", "del", "di", "und", "et", "y", "e", "og", "och") for word in line.split())
+_A_SCHOOL = re.compile(r"\b(?:business school|university|universitat|universite|universidad|universidade|universita|uniwersytet|univerzita|universitet|universiteit|hochschule|fachhochschule|college|ecole|insead|\w*school of \w+)\b")
+
+
+#: Whoever runs a school has one of these titles, so "President", and below it "Globex University", is that of a customer. Below "CEO" and "Owner" it is where she studied.
+_OF_A_SCHOOL = re.compile(r"president|prasident|principal(?! \w)|(?<!managing )direct|direkt|dirett|diret|dyrektor|reditel|\brektor|\brector|dean\b|chancellor|kanzler")
+_A_DEGREE = re.compile(r"\b(?:mba|emba|ba|bba|bfa|bsc|beng|bds|bvsc|bvetmed|llb|llm|jd|md|ma|msc|meng|phd|hons|honou?rs|degree|diplom\w*|licenci\w*|laurea\w*|absol[vw]\w*|stud[iy]\w*|graduat\w*|alumn\w*)\b")
+#: They have a chair of their own, and that is not the chief of the school, the firm or the parish on whose website they stand.
+_A_COUNCIL = re.compile(r"\b(?:eltern(?!initiativ)\w*|\w*betriebsrat|personalrat|mitarbeitervertretung|schulerrat|\w*forderverein|schulverein|freundeskreis|kirchenvorstand|kirchengemeinderat|pfarrgemeinderat|presbyterium)\b")
+_AN_APPOSITION = re.compile(r"\s+(?:an?|the|eine?|der|die|das|une?|una|uno|en|ett|et|een)\s", re.I)
+_ORDINARY = frozenset("customer customers client clients cliente kunde kundin".split())
+
+
+_A_NAME_BEFORE = re.compile(r"(?:^|\s)([^\W\d_a-z][\w'’.-]+)\s$")
+#: "Schwerpunkt Social Media", "Focus Capital Markets".
+_LOOKS_AFTER = frozenset("schwerpunkt fokus focus fachgebiet bereich beratung strategie konzept kreation expertin experte expert expertise spezialist spezialistin specialist specialista especialista responsable web grafik text senior head".split())
+
+
+def _names_a_house(line: str) -> bool:
+    """A word for a company, or a legal form. The "customer" of "Sales and customer service" is none, nor is what somebody looks after, "Capital Markets", "Strategie & Social Media"; but
+    "Globex Capital Markets" and "Globex Information Systems" are companies."""
+    plain, places = fold_with_places(line)
+    fields = find(plain, "fields", "other fields")
+    for hit in find(plain, "organisations", "legal forms"):
+        around = next((one for one in fields if one.start <= hit.start and hit.end <= one.end and (one.start, one.end) != (hit.start, hit.end)), None)
+        before = _A_NAME_BEFORE.search(line[:places[around.start]]) if around else None
+        if around is None or plain[hit.start:hit.end] not in _ORDINARY and before and fold(before[1]) not in _LOOKS_AFTER and not find(fold(before[1]), "fields", "other fields", "parts", "small words", "and", "beside a job"):
+            return True
+    return False
+
+
+def _its_name(line: str) -> str:
+    """"Globex Hotels" of "Globex Hotels, a family company from Leeds"; and the whole line where no company stands before the comma."""
+    head, _, behind = line.partition(",")
+    words = head.split()
+    is_name = len(words) > 1 and behind and all(word[0].isupper() or word in ("&", "of", "and", "the") for word in words) and WORD.findall(fold(head))[-1:] != [] and WORD.findall(fold(head))[-1] not in listed("beside a job")
+    if not is_name or titles.posts(head) or names.is_known(names.clean(head)):
+        return line
+    is_a_house = find(fold(head), "organisations", "legal forms") or _AN_APPOSITION.match(behind) and find(fold(behind), "organisations")
+    return head if is_a_house else line
+
+
+def _tells_of_her(line: str) -> bool:
+    """A line under a title is the name of a company, unless something shows that it tells of the person: "Builds the software and the agent behind it", "Leads the company", "Writes software."
+    Small letters alone show nothing: "Globex s.r.o.", "Studio legale Globex", "Bank am Bellevue"."""
+    words = [(word, fold(word).strip(".,;:!?()\"'’“”")) for word in line.split()]
+    tells = [at for at, (word, plain) in enumerate(words) if plain in listed("tells of somebody") and (word[0].islower() or at == 0 and not word.isupper() and words[1:] and not words[1][0][0].isupper())]
+    if tells:                                                   # "Has worked at a bank", "Studied at the University of Oslo"
+        return True
+    article = next((at for at, (word, plain) in enumerate(words[:2]) if word[0].islower() == bool(at) and plain in listed("articles")), None)
+    if article is not None and len(words) > article + 1 and not find(words[0][1], "organisations"):
+        noun, plain = words[article + 1]
+        if noun[0].islower() or article and find(plain, "organisations", "legal forms"):       # "Runs our studio", "Leitet die Praxis", "A software engineer"
+            return True
+    small = [plain for word, plain in words if word[0].islower() and not any(plain in listed(kind) for kind in ("small words", "and", "at", "articles"))]
+    if len(words) >= 4 and len(small) >= 2 and not find(words[0][1], "organisations") and not names.is_a_firm(line):
+        return True                                             # "Golf Club member and keen cook", "Contact for all customer enquiries"
+    return line.endswith(".") and words[-1][0][0].islower() and not names.is_a_firm(line)
+
+
+_A_SIGN = re.compile(r"\s*(^|[|·•/,;:–—-]\s*|\((?=@[\w.]+\)))?(?<![\w.])@(\w[\w.]*)\)?(?:\s*[|·•/,;:–—-](?=\s))?")
+
+
+def without_her_sign(title: str, name: str, is_of_ours: bool) -> str:
+    """"CEO" of "@annlee • CEO", "CEO (@ann)" and "CEO, @alee": so she is called elsewhere. "CEO, @globex" is another company, but not under "Our team"; "CEO @globex" always is."""
+    words = [word for word in WORD.findall(fold(name)) if len(word) > 1]
+
+    def is_hers(sign: re.Match[str]) -> bool:
+        letters = re.sub(r"[\W\d_]", "", fold(sign[2]))
+        return is_of_ours and sign[1] is not None or any(len(word) > 2 and word in letters or letters.startswith(word) for word in words) or len(words) > 1 and letters == words[0][0] + words[-1]
+
+    return re.sub(r"^\s*[|·•/,;:–—-]\s*", "", _A_SIGN.sub(lambda sign: " " if is_hers(sign) else sign[0], title)).strip() or title
 
 
 def _capitals(words: Sequence[str]) -> str:
@@ -330,35 +439,59 @@ def window(line: str, whats: Sequence[str], room: int) -> str:
 
 # Several chiefs.
 
-def settle(people: Sequence[Found], passages: Sequence[Passage], ours: Sequence[str]) -> tuple[list[Found], list[Found]]:
+def settle(people: Sequence[Found], passages: Sequence[Passage], ours: Sequence[str], in_law: Sequence[str] = ()) -> tuple[list[Found], list[Found]]:
     """A company has one chief executive, but the website of a group shows those of its daughters as well, and an old page the one before. The one whose
     card names this very company is ours, or the only one whose title names nothing else. Where that tells nothing nobody can tell: then they are the second value, in
     the order of the pages, and the first one holds only people of lower rank, none of whom is the chief."""
     chiefs: list[tuple[int, Found]] = []
-    mine = [letters for one in ours for letters in [titles.slug(one)] if len(letters) >= 3]
+    mine = [letters for one in (*ours, *in_law) for letters in [titles.slug(one)] if len(letters) >= 3]
     for passage in passages:
         name = person_in(passage.who) if passage.who else ""
-        one = next((prove(passage, name, line, ours) for line in passage.lines if name and is_the_chief(line)), None)
-        if one and one.rank and not any(names.same(name, other.name) for _, other in chiefs):
+        one = next((prove(passage, name, line, ours, in_law) for line in passage.lines if name and is_the_chief(line)), None)
+        if one and one.rank and is_the_chief(one.job):              # of "Former CEO and", "Executive Chairman" only the second line is a post, and no chief's
             beside = [titles.slug(part) for part in passage.lines if part != passage.who]
-            chiefs.append((3 if set(beside) & set(mine) else 2 if any(own in part for own in mine for part in beside) else 0 if on_a_board(passage) else 1, one))
-    chiefs += [(1, one) for one in people if one.rank and is_the_chief(one.job) and not any(names.same(one.name, other.name) for _, other in chiefs)]
+            by_law = any(other.passage.kind == "law" and names.surely_same(name, other.name) for other in people)               # the legal page names them as well
+            weight = 3 if set(beside) & set(mine) else 2 if by_law or any(own in part for own in mine for part in beside) else int(is_at_home(one))
+            if (passage.others or passage.kind == "home") and weight < 2 and not any(names.same(name, other.name) for other in people):
+                continue                                # whoever praises us, or speaks on our front page, is the chief of somebody else
+            before = next((at for at, (_, other) in enumerate(chiefs) if names.same(name, other.name)), None)
+            if before is None:
+                chiefs.append((weight, one))
+            elif weight > chiefs[before][0]:
+                chiefs[before] = weight, one            # she stands on the board and in the management as well
+    chiefs += [(int(is_at_home(one)), one) for one in people if one.rank and is_the_chief(one.job) and not any(names.same(one.name, other.name) for _, other in chiefs)]
     if len(chiefs) < 2:
         return list(people), []
     best = [one for rank, one in chiefs if rank == max(rank for rank, _ in chiefs)]
     rest = [one for one in people if not is_the_chief(one.job)]
+    rest = [one for one in rest if not any(names.surely_same(one.name, other.name) for other in best)]            # "CEO & Owner" on one page and "Managing Director" on another
     return ([*best, *rest], []) if len(best) == 1 else (rest, best)
 
 
-#: Under such a heading people stand with the job they have elsewhere: "Andrea Lee, President and CEO", and that is another company's.
-_A_BOARD = re.compile(r"\b(?:board of directors|supervisory board|advisory board|board members|(?:our|the) board|aufsichtsrat|verwaltungsrat|beirat|conseil d.administration|conseil de surveillance|consejo de administracion|"
-                      r"consiglio di amministrazione|raad van (?:commissarissen|toezicht)|styret|styrelsen?|bestyrelsen?|rada nadzorcza|dozorci rada)\b|^\W*board\W*$")
+_A_MEMBER = re.compile(r"member|director|trustee|\bned\b|membre|mitglied|consejer|consiglier|ledamot|medlem")
 
 
-def on_a_board(passage: Passage) -> bool:
-    return bool(_A_BOARD.search(fold(passage.head)))
+def is_a_guest(one: Found) -> bool:
+    """Somebody on the board who may be the chief of another company. Whoever chairs it and has a post beside that is one of this house: "Chairman and CEO", "Founder and Chair"."""
+    if not is_a_board(one.passage.head):
+        return False
+    for line in one.passage.lines:
+        for hit in find(fold(line), "chairs"):
+            rest = f"{fold(line)[:hit.start]} {fold(line)[hit.end:]}"
+            if not _A_MEMBER.search(fold(line), hit.start, hit.end) and any(post.rank in titles.RUNS for post in titles.posts(rest)):
+                return False
+    return True
+
+
+_US = re.compile(r"\bus\b|\b(?i:about|behind|by|call|choose|contact|follow|for|from|join|like|meet|of|to|visit|with|why) (?i:us)\b")                 # "About us" is no land, "Acme US" is one
+
+
+def is_at_home(one: Found) -> bool:
+    """Neither a guest on the board nor under a heading such as "Acme Polska", where the chief of a daughter may stand."""
+    return not is_a_guest(one) and not find(fold(_US.sub(" ", one.passage.head)), "lands")
 
 
 def is_the_chief(title: str) -> bool:
-    """A post of which a company has one: "CEO", "daglig leder". Managing directors may be many, and co-chiefs two."""
-    return any(hit.kind == "only one of them" for hit in find(fold(title), "only one of them", "former", "deputy", "helps", "heads")) and not re.search(r"\bco[- ]", fold(title))
+    """A post of which a company has one: "CEO", "Co-Founder & CEO", "daglig leder". Managing directors may be many, and co-chiefs two."""
+    plain = fold(title)
+    return any(hit.kind == "only one of them" and not re.search(r"\bco[- ]?$", plain[:hit.start]) for hit in find(plain, "only one of them", "former", "deputy", "helps", "heads"))

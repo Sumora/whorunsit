@@ -35,7 +35,7 @@ def test_nobody_and_what_would_help(world, capsys):
     world.pages = {"https://acme.com/": Website("<p>Bread.</p>").pages["https://acme.com/"]}
     assert main(["acme.com"]) == 1
     out = capsys.readouterr().out
-    assert out.startswith("Nobody: no page that we could read says who runs it. 0 cents") and "GEMINI_API_KEY" in out
+    assert out.startswith("Nobody was found on the pages that were read. 0 cents") and "GEMINI_API_KEY" in out
     assert main(["acme.com", "--no-model"]) == 1
     assert "GEMINI_API_KEY" not in capsys.readouterr().out
 

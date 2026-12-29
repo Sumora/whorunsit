@@ -1,6 +1,6 @@
-"""Who runs this company? Give it a website; it names the person and the pages that say so."""
+"""Who runs this company? Give it a website: it names the person it finds there, and the page that says so."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 from .core import Person, Proof
 from .find import Answer, whorunsit

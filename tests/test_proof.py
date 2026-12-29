@@ -81,7 +81,7 @@ def test_what_a_sentence_does_not_say(text, name, job):
 # Legal pages.
 
 @pytest.mark.parametrize("html, said, rank", [
-    ("<p>Acme GmbH</p><p>Hauptstr. 1</p><p>Vertreten durch:</p><p>Ann Lee</p>", "Vertreten durch", 2), ("<p>Geschäftsführer: Ann Lee, Bo Ray</p><p>HRB 1234</p>", "Geschäftsführer", 1), ("<p>Angaben gemäß § 5 DDG</p><p>Malerbetrieb</p><p>Ann Lee</p>", "Angaben gemäß", 8),
+    ("<p>Acme GmbH</p><p>Hauptstr. 1</p><p>Vertreten durch:</p><p>Ann Lee</p>", "Vertreten durch", 2), ("<p>Geschäftsführer: Ann Lee, Bo Ray</p><p>HRB 1234</p>", "Geschäftsführer", 1), ("<p>Angaben gemäß § 5 DDG</p><p>Malerbetrieb</p><p>Ann Lee</p>", "Angaben gemäß", 9),
     ("<p>Titular: Ann Lee</p><p>NIF 1234</p>", "Titular", 2), ("<p>Legale rappresentante: Ann Lee</p>", "Legale rappresentante", 2),
     ("<p>Zastoupená: Ann Lee</p>", "Zastoupená", 2), ("<p>Geschäftsführung/Juristische Person</p><p>Ann Lee</p>", "Geschäftsführung", 1),
 ])

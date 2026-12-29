@@ -64,7 +64,7 @@ def officers(website: str, company: str, sheets: Iterable[tuple[str, str, Sheet]
     ending = website.rpartition(".")[2].lower()
     for land in _lands(country, ending, text):
         its = REGISTERS[land]
-        printed = [re.sub(r"\D", "", found[1]) for found in its.numbers.finditer(text)]
+        printed = [re.sub(r"\D", "", next(filter(None, found.groups()))) for found in its.numbers.finditer(text) if land != "fr" or not _is_the_keepers(text, found.start())]
         numbers = list(dict.fromkeys(number for number in printed if its.valid(number)))
         if len(numbers) > 3:
             return []                       # a group that lists its companies
@@ -75,6 +75,17 @@ def officers(website: str, company: str, sheets: Iterable[tuple[str, str, Sheet]
         if number:
             return sorted(its.ask(number, get), key=lambda one: not one.chief)
     return []
+
+
+def _is_the_keepers(text: str, at: int) -> bool:
+    """"Hébergement : Globex, SARL ... SIRET 123 456 789 00012": a French website has to name the house where it is kept, and that is not the company."""
+    begins = text.rfind("\n", 0, at) + 1
+    here = fold(text[begins:at])
+    above = [fold(line) for line in text[:max(0, begins - 1)].split("\n")[-4:]] if len(here) < 60 else []
+    return bool(_KEEPS.search(here)) or any(len(line) <= 40 and _KEEPS.search(line) for line in above)
+
+
+_KEEPS = re.compile(r"\bheberg|\bhosting\b|\bhosted\b|\bhoster\b|\bhostingu?\b")
 
 
 def _lands(country: str, ending: str, text: str) -> list[str]:
@@ -157,7 +168,7 @@ def _france(number: str, get: Get) -> list[Officer]:
             return []                       # they do not want to be written to; or a sole trader
         url = f"https://annuaire-entreprises.data.gouv.fr/entreprise/{number[:9]}"
         people = [(f"{(who.get('prenoms') or '').split(' ')[0].title()} {(who.get('nom') or '').split(' (')[0].title()}".strip(), who.get("qualite") or "")
-                  for who in one.get("dirigeants") or [] if who.get("type_dirigeant") == "personne physique" and who.get("nom")]
+                  for who in one.get("dirigeants") or [] if who.get("type_dirigeant") == "personne physique" and who.get("nom") and "commissaire" not in fold(who.get("qualite") or "")]          # who checks the books
         return [Officer(name, job, bool(_RUNS_FR.match(fold(job))), "Recherche d'entreprises (INSEE, INPI)", url, one.get("nom_raison_sociale") or "") for name, job in people]
     return []
 
@@ -344,7 +355,7 @@ REGISTERS: dict[str, _Register] = {
                     _is_norwegian, _norway, _in_norway),
     "fr": _Register("Recherche d'entreprises", "Licence Ouverte 2.0; companies that object to canvassing are marked, and we leave them out",
                     "https://recherche-entreprises.api.gouv.fr/docs/",
-                    re.compile(r"(?i)(?:siren|siret|r\.?c\.?s\.?|immatricul\w{1,12}|num[ée]ro)[^\d\n]{0,60}(\d{3}[\s. ]?\d{3}[\s. ]?\d{3}(?:[\s. ]?\d{3}[\s. ]?\d{2})?)(?!\d)"),
+                    re.compile(r"(?i)(?:siren|siret|r\.?c\.?s\.?|immatricul\w{1,12}|num[ée]ro)[^\d\n]{0,60}(\d{3}[\s. ]?\d{3}[\s. ]?\d{3}(?:[\s. ]?\d{3}[\s. ]?\d{2})?)(?!\d)|(?<!\d)(\d{3}[\s. ]?\d{3}[\s. ]?\d{3})\s{1,3}r\.?c\.?s\b"),        # "RCS Nantes 123 456 789", and on every extract "123 456 789 RCS Nantes"
                     _is_french, _france, _in_france),
     "cz": _Register("ARES", "Služby může využívat každý, pokud bude respektovat podmínky provozu.", "https://ares.gov.cz/stranky/vyvojar-info",
                     re.compile(r"(?i)\bi[čc]o?\b\s{0,3}:?\s{0,3}(?:CZ)?(\d{3}\s?\d{2}\s?\d{3})(?!\d)"), _is_czech, _czechia, _in_czechia),

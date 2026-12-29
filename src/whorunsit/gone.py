@@ -72,8 +72,8 @@ def _says_so(line: str, under: str, called: re.Pattern[str], again: re.Pattern[s
                 return True
             if any(_is_past(*one) for one in about) and not any(_is_chief_today(*one, ours) for one in about):
                 return True
-            if under and not behind.strip(" ,.") and titles.posts(under.replace("Ourcompany", ours[0] if ours else "")) == [] and _is_over(fold(under)):
-                return True                 # a card: "Ann Lee", and under it "Former CEO"
+            if under and not behind.strip(" ,.") and titles.posts(under.replace("Ourcompany", ours[0] if ours else "")) == [] and _is_over(fold(under)) and not any(map(names.is_known, names.names_in(under))):
+                return True                 # a card: "Ann Lee", and under it "Former CEO"; but not "Former CEO Bo Ray"
     return False
 
 
@@ -147,7 +147,7 @@ def _is_past(sentence: str, plain: str, start: int) -> bool:
         clause = re.split(r"[(|;,:]|\b(?:and|und|et|y|was|is|as)\b" if bracket else r"[(|;]|, (?=who|which|and)", behind[:bracket.start() if bracket else begin])[-1]
         if bracket and not _only_links(clause.replace("interim", " ")):
             continue                        # "CEO (2012-2019)", but not "Managing Director Globex (2012-2019)"
-        if (find(clause, *titles.RUNS, "interim") or re.search(r"\b(?:led|ran|headed|leitete|dirigea|dirige)\b", clause)) and not names.names_in(sentence[start:start + begin]):
+        if (find(clause, *titles.RUNS, "interim") or re.search(r"\b(?:led|ran|headed|leitete|dirigea|dirige|project lead(?:er)?)\b", clause)) and not names.names_in(sentence[start:start + begin]):
             return True                     # "CEO, 2012-2019", "interim CEO until 31 March 2026"
     return False
 

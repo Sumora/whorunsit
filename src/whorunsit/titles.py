@@ -44,10 +44,26 @@ def slug(name: str) -> str:
     return "".join(words)
 
 
+_OF_A_CLUB = re.compile(r"\W*(?:1\.|erster?|1st)?\s?(?:vorsitzender?|vereinsvorsitzender?)\W*")
+_OF_THE_MANAGEMENT = re.compile(r"\bchair(?:man|woman|person)?(?: and ceo)?,? of (?:the )?(?:(?:board of (?:management|managing directors)|(?:management|managing|executive) board)|group executive (?:board|committee))\b|\bpresidente? du directoire\b|"
+                                r"\bvoorzitter (?:van de )?(?:raad van bestuur|directie|hoofddirectie)\b")
+
+
+def by_another_name(title: str, ours: Iterable[str] | None = None) -> str:
+    """The rank of somebody who runs a house under a title that is that of a chair elsewhere: "1. Vorsitzende" of a German club, "Chairman of the Board of Management". "" for all others.
+    `ours`: the names of the company, where "Chairman of the Executive Board of Globex AG" shall not be ours. "Chairman of the Executive Board, Strategy and Legal" is."""
+    plain, places = fold_with_places(title)
+    there = _OF_THE_MANAGEMENT.search(plain)
+    if there and not find(plain, *_STATES):
+        behind = title[places[there.end() - 1] + 1:]
+        return "runs" if ours is None or leads(f"{title[:places[there.start()]]}CEO{behind}", ours) == 1 or not any(part.names_another for part in _parts(behind, tuple(map(slug, ours)))) else ""
+    return "presides" if re.search(r"1\.|erste|verein", plain[:12]) and _OF_A_CLUB.fullmatch(plain) else ""
+
+
 # What is over.
 
 _YEAR = r"(?:19|20)\d\d"
-_FROM_TO = re.compile(rf"\b({_YEAR})\s?(?:-|to|bis|until|a|al|til|till|tot|do)\s?(?:[^\W\d_]{{3,9}}\.? |\d\d?[./])?({_YEAR}|\d\d)\b")
+_FROM_TO = re.compile(rf"\b({_YEAR})\s?(?:-|to|bis|until|a|al|til|till|tot|do)\s?(?:([^\W\d_]{{3,9}})\.? |(\d\d?)[./])?({_YEAR}|\d\d)\b")
 _UNTIL = re.compile(r"\b(?:until|till|til|bis|hasta|jusqu'(?:en|a|au)|fino al?|tot|ate|do) (?:the )?(?:end of )?(\d\d?)?(?:st|nd|rd|th)?"
                     rf"[./ ]{{0,2}}(?:([^\W\d_]{{3,9}})\.?|(\d\d?)[./])? ?({_YEAR})\b")
 _MONTHS = ("jan|ene|gen", "feb|fev", "mar|mrt|maa", "apr|abr|avr", "mai|may|mag|maj|mei", "jun|juin|giu", "jul|juil|lug", "aug|aou|ago",
@@ -58,8 +74,9 @@ def passed(plain: str) -> list[tuple[int, int]]:
     """Where a folded text gives an end that lies behind us: `2012-2019`, `until 31 March 2025`."""
     today, places = date.today(), []
     for years in _FROM_TO.finditer(plain):
-        end = years[2] if len(years[2]) == 4 else years[1][:2] + years[2]
-        if int(years[1]) <= int(end) < today.year:
+        end = years[4] if len(years[4]) == 4 else years[1][:2] + years[4]
+        month = next((at for at, short in enumerate(_MONTHS, 1) if re.match(short, years[2] or "")), int(years[3] or 12))
+        if int(years[1]) <= int(end) and (int(end), month) < (today.year, today.month) and (int(end) < today.year or years[2] or years[3]):          # "2015 to May 2026" is over in June
             places.append(years.span())
     for until in _UNTIL.finditer(plain):
         day, word, number, year = until.groups()
@@ -75,6 +92,12 @@ _CHIEF = re.compile(r"\bchief (?!executive\b|of\b)([a-z][a-z&,/ -]{0,60}?) offic
 _WEBSITE = re.compile(r"\b[\w-]{2,}\.(?:com|org|net|io|ai|co|app|dev|[a-z]{2})\b")
 _CUT = re.compile(r"([(\[{])|[,;:|)\]}•·…→>\n]|\s-|-\s|\.\s")
 _TOWN = re.compile(r"\s*(?:,|\s[-–—]|\()\s*[A-Z][\w .'-]{2,25},\s*[A-Z]{2}\b\)?")            # "CEO, Springfield, IL"
+#: The words of a link at the end of a line: "CEO | LinkedIn", "Owner, view profile". "CEO, LinkedIn" is the chief of that.
+_A_LINK = re.compile(r"(?:\s*[|·•/]\s*(?:linked-?in|twitter|x|xing|instagram|facebook)|\s*(?:[|·•/,–—]|\s-)\s*(?:e-?mail|bio|profile?|vcard|website)|(?:\s*[|·•/,–—-])?\s+(?:linked-?in profile|(?:read|view|see|full|more) (?:more|bio(?:graphy)?|profile)))+\s*$", re.I)
+#: "Principal Dentist", "Principal Solicitor": whoever has the practice. In front of any other trade it is a grade, "Principal Engineer".
+_HAS_A_PRACTICE = frozenset("dentist lawyer solicitor attorney barrister architect vet veterinarian doctor physician surgeon pharmacist optometrist optician psychologist therapist accountant broker realtor surveyor notary "
+                            "consultant photographer instructor trainer arquitecto arquitecta arquiteto arquiteta architecte architetto abogado abogada avocat avocate notaire".split())
+_IN_THE_PROGRAMME = frozenset("engineer developer evangelist strategist analyst technician programmer operator".split())
 _OF_SOME_OTHER = re.compile(r"\b(?:of|at) (?:a|an|several|multiple|two|three|various)\b|"
                             r"\ban? (?:[\w-]+ ){0,4}(?:company|start-?up|firm|agency|studio|shop|brand|business)\b")
 
@@ -85,16 +108,20 @@ def _hits(title: str, ours: Sequence[str]) -> tuple[str, list[Hit]]:
     plain = re.sub(r"(?<=\b[a-z])&(?=[a-z]\b)", " ", plain)         # R&D
     known = {hit.start: hit for hit in find(plain, *_KINDS)}
     known |= {chief.start(): Hit("chief", *chief.span(), chief[1]) for chief in _CHIEF.finditer(plain)}
-    known |= {site.start(): Hit("??", *site.span()) for site in _WEBSITE.finditer(plain)}
+    known |= {site.start(): Hit("ours" if site[0].partition(".")[0] in ours else "??", *site.span()) for site in _WEBSITE.finditer(plain)}           # "CEO, Acme.dev" at acme.dev
     known |= {start: Hit("former", start, end) for start, end in passed(plain)}
+    houses = {there.start(1): Hit("??", *there.span(1)) for there in re.finditer(r"(?<!\S)@\s?([^\W_][\w&.'’-]*)", plain)}             # "Founder @ Segment"
     hits: list[Hit] = []
     words = list(WORD.finditer(plain))
     for at, word in enumerate(words):
         start, end = word.span()
         if hits and start < hits[-1].end or word[0].isdigit() and start not in known:
             continue
-        there = known.get(start)
-        name = _our_name(words[at:at + 6], ours, there is not None)
+        if hits and hits[-1].kind == "ours" and word[0] == "s" and plain[hits[-1].end:start] == "'":
+            hits[-1] = Hit("ours", hits[-1].start, end)                 # "Acme's CEO and co-founder"
+            continue
+        there = houses.get(start, known.get(start))
+        name = _our_name(words[at:at + 6], ours, start in known)
         after_ours = hits and hits[-1].kind == "ours" and plain[hits[-1].end:start] == " " and title[places[start]].isupper()
         if name:
             hits.append(Hit("ours", start, name))
@@ -104,7 +131,18 @@ def _hits(title: str, ours: Sequence[str]) -> tuple[str, list[Hit]]:
             hits.append(there)
         elif not re.match(r"-[\s,]", plain[end:]):                  # "Bau- und Verkaufsleiter"
             hits += _in_one_word(word[0], start) or [Hit("??" if title[places[start]].isupper() else "?", start, end)]
-    return plain, hits
+    return plain, [Hit("small words", hit.start, hit.end) if _is_a_grade(plain, hits, at) else hit for at, hit in enumerate(hits)]
+
+
+def _is_a_grade(plain: str, hits: Sequence[Hit], at: int) -> bool:
+    """"Principal Engineer" and "Ingénieur principal" are one of many, and a "Partner Manager" looks after the partners."""
+    word = plain[hits[at].start:hits[at].end].rpartition(" ")[2]
+    if word not in ("principal", "partner"):
+        return False
+    beside = [one for one, between in ((hits[at - 1] if at else None, lambda one: plain[one.end:hits[at].start]), (hits[at + 1] if at + 1 < len(hits) else None, lambda one: plain[hits[at].end:one.start])) if one and between(one) == " "]
+    if word == "principal":
+        return any(one.kind == "beside a job" and plain[one.start:one.end] not in _HAS_A_PRACTICE for one in beside)
+    return any(one.start > hits[at].start and (one.kind in ("manager", "heads") or plain[one.start:one.end] in _IN_THE_PROGRAMME) for one in beside)
 
 
 def _our_name(words: Sequence[re.Match[str]], ours: Sequence[str], known: bool) -> int:
@@ -210,6 +248,24 @@ def _strike(parts: list[_Part]) -> None:
                     break
 
 
+def _bare(title: str) -> str:
+    """The title without what is written for a click: "CEO | LinkedIn"."""
+    return _A_LINK.sub("", title) or title
+
+
+_A_STOP = re.compile(r"(?<=[^\W\d_]{3})[.!] (?=[A-Z])")
+
+
+def _first_sentence(title: str) -> str:
+    """"CEO of Acme" of "CEO of Acme. Builds the machines and studies who buys them.": what the card goes on to say is no part of the title. "Exec. Director", "CEO, Globex Inc. Leeds" and "Owner. Globex Foods." stay whole."""
+    for stop in _A_STOP.finditer(title):
+        head, tail = title[:stop.start()], title[stop.end():].split()
+        small = sum(word[0].islower() for word in tail)
+        if len(tail) >= 4 and 2 * small >= len(tail) and find(fold(head), *RUNS, "chairs", *OF_A_PART):
+            return head
+    return title
+
+
 def posts(title: str, ours: Iterable[str] = ()) -> list[Post]:
     """What somebody with this title holds today. `ours`: the names of the company."""
     return list(_posts(" ".join(title.split())[:400], tuple(slug(name) for name in ours)))
@@ -217,7 +273,7 @@ def posts(title: str, ours: Iterable[str] = ()) -> list[Post]:
 
 @lru_cache(maxsize=8192)
 def _posts(title: str, ours: tuple[str, ...]) -> tuple[Post, ...]:
-    parts = _parts(_TOWN.sub("", title), ours)
+    parts = _parts(_TOWN.sub("", _bare(_first_sentence(title))), ours)
     _strike(parts)
     found: list[Post] = []
     waiting: set[str] = set()               # "Sales and Marketing Director": a field comes before the rank
@@ -229,7 +285,7 @@ def _posts(title: str, ours: tuple[str, ...]) -> tuple[Post, ...]:
         if part.ranked:
             found += _posts_of(part, part.fields | waiting, limited or part.names_another)
             of_theirs = part.has("at", "organisations", "legal forms") or not part.has("chairs", "directs", *OF_A_PART[1:])
-            elsewhere |= part.names_another and bool(of_theirs) and not part.has("chairs")
+            elsewhere |= part.names_another and bool(of_theirs) and (not part.has("chairs") or part.tie == "and" and part.has("at") > 0)          # "Founder & Chair at Globex"
             waiting = set()
         elif part.names_another:
             elsewhere = True
@@ -259,19 +315,25 @@ def _posts_of(part: _Part, fields: set[str], less: bool) -> list[Post]:
 
 def is_nothing_else(text: str) -> bool:
     """A title, and no sentence around it: "CEO of Acme", but not "CEO of Acme, said on Monday"."""
-    return not any(hit.kind == "?" for hit in _hits(text, ())[1])
+    return not any(hit.kind == "?" for hit in _hits(_bare(text), ())[1])
 
 
 def alone(title: str) -> str:
     """The job without what else a page writes behind it: "CEO and proud father of three" is "CEO"."""
-    title = " ".join(title.split())
+    title = _bare(" ".join(title.split()))
     parts = _parts(title, ())
     last = max((at for at, part in enumerate(parts) if part.ranked), default=len(parts) - 1)
-    while last + 1 < len(parts) and (parts[last + 1].fields or parts[last + 1].has("lands")):
-        last += 1                           # "Director, Marketing", "Head of Sales, EMEA"
+    while last + 1 < len(parts) and (parts[last + 1].fields or parts[last + 1].has("lands", "interim")):
+        last += 1                           # "Director, Marketing", "Head of Sales, EMEA", "CEO (Interim)"
     if last + 1 < len(parts):
-        title = title[:fold_with_places(title)[1][parts[last].hits[-1].end - 1] + 1]
-    return title.strip(" ,;:|-–—")
+        end = fold_with_places(title)[1][parts[last].hits[-1].end - 1] + 1
+        both = OF_BOTH.match(title, end)               # "Geschäftsführer:in"
+        title = title[:both.end() if both else end]
+        title += ")" * (title.count("(") - title.count(")"))
+    return title.strip(" ,;:|-–—#")
+
+
+OF_BOTH = re.compile(r"[:*_·‧/](?:-?in(?:nen)?|ice|e)\b(?=\W|$)")
 
 
 def leads(title: str, ours: Iterable[str] = ()) -> int:
@@ -331,6 +393,7 @@ def smaller(title: str, job: re.Pattern[str], ours: Iterable[str] = (), home: bo
     behind = [hit for hit in hits if hit.start >= end]
     for at, hit in enumerate(behind):
         between, after = plain[end:hit.start], behind[at + 1] if at + 1 < len(behind) else None
+        of = of or between.rstrip().endswith("@")               # "CEO @ Globex"
         if hit.kind in ("?", "and") and _OF.fullmatch(plain[end:hit.end]) and re.fullmatch(r"\s", between):
             of, end = True, hit.end                             # "Amministratore di Globex", "Daglig leder i Globex AS"
             continue

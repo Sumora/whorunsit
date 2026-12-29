@@ -7,8 +7,8 @@ Standard library only (Python 3.10 or newer), no account, no key.
   python3 -I draw.py europe-queue SEED 20260901 20261130 > queue_europe.csv      (asks the open EU tender search)
   python3 -I draw.py pick queue_world.csv queue_europe.csv thrown_out.csv > picked.csv
 
-thrown_out.csv has the columns website,reason and holds what the hand check removed (may be an empty file); each removed
-row is replaced by the next in its cell.
+thrown_out.csv has the columns website,reason and holds what a language model removed after it had read the front page (may
+be an empty file); each removed row is replaced by the next in its cell.
 World:  People Data Labs "Free Company Dataset" (CC BY 4.0), copy of 28 July 2025
 Europe: TED, award notices of the EU, "European Commission reuse notice" (Decision 2011/833/EU)"""
 import collections

@@ -19,6 +19,7 @@ from typing import TextIO
 
 from . import __version__, batch, mcp, titles
 from .cache import Kept
+from .core import Person
 from .find import Answer, NotAWebsite, Reads, whorunsit
 from .model import Model
 from .post import MAX_CENTS
@@ -42,8 +43,8 @@ environment:
                      (dollars per million tokens, 0.30/2.50) if it has them
   WHORUNSIT_SECONDS  how long one answer of the model may take: 60, and 300 for a
                      model on this computer, when you do not say otherwise
-Without a model fixed rules read the pages. They find about half as many people, and
-call nobody more than "likely" unless an official register names them.
+Without a model fixed rules read the pages. They find about 70 people where a model
+finds 100, and call nobody more than "likely" unless an official register names them.
 
 Exit code: 0 somebody, 1 nobody, 2 wrong input, 3 could not look. With --csv: 0 when
 every row has its answer, whatever it is, 3 when the table had to stop before."""
@@ -108,7 +109,7 @@ def _answer(asked: argparse.Namespace) -> int:
     elif answer:
         _show(answer, model)
     else:
-        _say(f"Nobody: {answer.why}. {_bill(answer, model)}" if could_look else f"{answer.why[:1].upper()}{answer.why[1:]}.")
+        _say(f"{answer.why[:1].upper()}{answer.why[1:]}.{f' {_bill(answer, model)}' if could_look else ''}")
         if could_look and not model and not asked.no_model:
             _say(_HINT)
     return SOMEBODY if answer else NOBODY if could_look else COULD_NOT_LOOK
@@ -118,7 +119,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="whorunsit", usage=_USAGE, epilog=_MORE, allow_abbrev=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description="Who runs this company? Give it a website; it names the person, says how sure\nit is, and shows the page and the words that say so.")
+        description="Who runs this company? Give it a website. If it finds out there who runs the company,\nit names the person, says how sure it is, and shows the page and the words that say it.")
     parser.add_argument("website", nargs="*", metavar="WEBSITE", help="the company's website, such as acme.com")
     parser.add_argument("--company", metavar="NAME", help="the company's name, if you know it: it helps where a website belongs to a group")
     parser.add_argument("--country", metavar="LAND", help="its country (Norway, no, NOR): it helps to find the right official register")
@@ -170,15 +171,19 @@ class _Noting:
 # What a person sees.
 
 def _show(answer: Answer, model: Model | None) -> None:
-    by_law = answer.job and not titles.posts(answer.job)                # "Represented by" is a word of the law, and no title
-    _say(f'{answer.name} ("{answer.job}")' if by_law else f"{answer.name}, {answer.job}" if answer.job else answer.name)
+    _say(_with_job(answer))
     for page in answer.pages:
         _say(f'{page.url}: "{page.words}"' if page.words else page.url, indent="  ")
     if answer.profile:
         _say(f"{answer.profile} (linked by that page)", indent="  ")
     _say(f"{answer.level}{f' ({answer.but})' if answer.but else ''}. {_bill(answer, model)}", indent="  ")
     for one in answer.others[:3]:
-        _say(f"or {one.name}{f', {one.job}' if one.job else ''}", indent="  ")
+        _say(f"or {_with_job(one)}", indent="  ")
+
+
+def _with_job(one: Answer | Person) -> str:
+    by_law = one.job and not titles.posts(one.job)                      # "Represented by" is a word of the law, and no title
+    return f'{one.name} ("{one.job}")' if by_law else f"{one.name}, {one.job}" if one.job else one.name
 
 
 def _bill(answer: Answer, model: Model | None) -> str:

@@ -15,7 +15,7 @@ from itertools import chain, combinations, product
 
 from .web import registrable
 
-__all__ = ["fingerprint", "is_removed", "registrable"]
+__all__ = ["fingerprint", "is_removed", "lines_for", "registrable"]
 
 #: Words around a name that are no part of it. They are left out only where two others remain, so that nobody loses a name.
 _TITLES = re.compile("dr|prof(essor)?|mrs?|ms|miss|mx|sir|dame|lord|lady|herr|frau|dipl|ing|mag|drs|ir|mgr|bc|mudr|judr|dott|avv|arch|lic|"
@@ -31,6 +31,13 @@ def fingerprint(name: str, domain: str) -> str:
     `whorunsit|ann lee|acme.com`. The name stands there in plain small letters, its words sorted, without titles and
     initials. This rule must never change: the lines that are in the file could no longer be found."""
     return _print(map(_plain, _words(name)), registrable(domain))
+
+
+def lines_for(name: str, domain: str) -> list[str]:
+    """All lines of `removed.txt` for one person who asks: every two words of the name, and every initial with another word, so that `Ann Lee`, `A. Lee` and `Lee, Ann M.` go as well."""
+    words = [word for word in _words(name)[:8] if len(word) > 1 or _EASTERN.match(word)]
+    pairs = [*combinations(words, 2), *((one[0], other) for one in words for other in words if one != other and not _EASTERN.match(one))]
+    return list(dict.fromkeys([fingerprint(name, domain), *(_print(map(_plain, some), registrable(domain)) for some in pairs)]))
 
 
 def is_removed(name: str, domain: str) -> bool:

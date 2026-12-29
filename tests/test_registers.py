@@ -55,6 +55,13 @@ def test_in_france_whoever_objects_is_left_out(change, names):
     assert [one.name for one in some] == names and "1970" not in repr(some)
 
 
+def test_who_checks_the_books_runs_nothing():
+    siren = next(str(n) for n in range(552081300, 552081400) if registers._is_french(str(n)))
+    row = {"siren": siren, "etat_administratif": "A", "statut_diffusion": "O", "opposition_diffusion_commerciale": False, "nature_juridique": "5710", "nom_raison_sociale": "ACME",
+           "dirigeants": [{"type_dirigeant": "personne physique", "nom": "RAY", "prenoms": "BO", "qualite": f"Commissaire aux comptes {what}"} for what in ("titulaire", "suppléant")]}
+    assert registers.officers("acme.fr", "Acme", sheets(f"RCS Paris {siren}"), lambda address: {"results": [row]}) == []
+
+
 def test_whose_register_entry_it_is():
     ann = registers.Officer("Ann Lee", "Gérant", True, "R", "https://register.example", "ACME HOLDING")
     assert registers.is_theirs(ann, ["Acme"]) and not registers.is_theirs(ann, ["Globex"]) and registers.is_theirs(ann, ["Globex", "acme"])

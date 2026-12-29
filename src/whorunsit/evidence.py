@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -19,6 +19,7 @@ MOST_EXCERPTS = 26
 LONGEST = 520                   # of one excerpt
 LONG_LINE = 200                 # a longer one is a paragraph
 AROUND = 170                    # letters on each side of a job in a paragraph
+MOST_LOOKS = 1_500              # for a name beside a job in the paragraphs of one page; an ordinary one has less than a hundred
 NEAR = 2                        # lines above and below a job, where the page has no boxes
 
 _TOP = ("runs", "managing", "presides", "founded", "founded by", "owns", "by law")
@@ -52,13 +53,14 @@ def excerpts(url: str, kind: str, sheet: Sheet) -> list[Excerpt]:
     lines = sheet.lines
     marks: dict[int, int] = {}
     found: list[Excerpt] = []
-    heads = {row: text for row, text in sheet.heads}
+    heads, looks = {row: text for row, text in sheet.heads}, MOST_LOOKS
     kinds = (*_TOP, *_MAYBE, *_PARTS, *(_ON_A_LEGAL_PAGE if kind == "law" else ()))
     for at, line in enumerate(lines):
         if len(found) + len(marks) > 160:
             break
         if len(line) > LONG_LINE:
-            found += _in_a_paragraph(url, kind, line[:12_000], at, _head(heads, at))
+            some, looks = _in_a_paragraph(url, kind, line[:12_000], at, _head(heads, at), looks)
+            found += some
             continue
         hits = {hit.kind for hit in find(fold(line), *kinds)}
         if hits:
@@ -151,13 +153,15 @@ def _cut(one: Excerpt, marks: set[int]) -> list[Excerpt]:
     return [*out, replace(one, lines=tuple(some))]
 
 
-def _in_a_paragraph(url: str, kind: str, line: str, at: int, head: str) -> list[Excerpt]:
+def _in_a_paragraph(url: str, kind: str, line: str, at: int, head: str, looks: int) -> tuple[list[Excerpt], int]:
+    """And how often we may still look for a name on this page."""
     plain, places = fold_with_places(line)
     found, until = [], -1
     for hit in find(plain, *_TOP, *_MAYBE):
         begin, end = places[hit.start], places[min(hit.end, len(places)) - 1] + 1
-        if begin < until or len(found) >= 5:
+        if begin < until or len(found) >= 5 or looks <= 0:
             continue
+        looks -= 1
         first, last = max(0, begin - AROUND), min(len(line), end + AROUND)
         first = line.find(" ", first) + 1 if first else 0
         last = line.rfind(" ", 0, last) if last < len(line) else last
@@ -166,7 +170,7 @@ def _in_a_paragraph(url: str, kind: str, line: str, at: int, head: str) -> list[
         if some:
             found.append(Excerpt(url, kind, (words,), head, (3 if hit.kind in _TOP else 2) if any(map(names.is_known, some)) else 1, at))
             until = last
-    return found
+    return found, looks
 
 
 def _head(heads: dict[int, str], at: int) -> str:
@@ -188,6 +192,42 @@ def _structured(url: str, sheet: Sheet) -> list[Excerpt]:
             words = f"{name} | {job or 'Founder'}{f' | works for {house}' if house else ''}"
             found[words] = 3 if hits & set(_TOP) or role == "founder" else 2 if hits else 0
     return [Excerpt(url, "data", (words,), "", weight, 0) for words, weight in list(found.items())[:12] if weight]
+
+
+_OUR_HOUSE = ("founder", "founders", "employee", "employees")
+
+
+def stated(sheet: Sheet, is_ours: Callable[[str, str], bool]) -> list[tuple[str, str]]:
+    """Whom an organisation names in schema.org as its founders and its crew, with their jobs. `is_ours`: whether a name and an address are those of this company: a page also describes customers,
+    and whoever speaks there or has written it is nobody of ours."""
+    found: dict[tuple[str, str], None] = {}
+    for script in sheet.data:
+        for house in _houses(_parsed(script)):
+            if not is_ours(_word(house.get("name")), _word(house.get("url") or house.get("@id"))):
+                continue
+            for role in _OUR_HOUSE:
+                some = house.get(role)
+                for one in (some if isinstance(some, list) else [some])[:200]:
+                    if isinstance(one, dict) and "Organization" not in str(one.get("@type")):
+                        name, job = names.clean(_word(one.get("name"))), _word(one.get("jobTitle"))
+                        if name and (job or role.startswith("founder")):
+                            found.setdefault((name, job or "Founder"))
+    return list(found)
+
+
+def _houses(data: Any, deep: int = 0) -> Iterator[dict[str, Any]]:
+    """Everything in there that has founders or a crew."""
+    if deep > 8:
+        return
+    if isinstance(data, list):
+        for one in data[:200]:
+            yield from _houses(one, deep + 1)
+    elif isinstance(data, dict):
+        if any(role in data for role in _OUR_HOUSE):
+            yield data
+        for one in data.values():
+            if isinstance(one, (dict, list)):
+                yield from _houses(one, deep + 1)
 
 
 def _parsed(script: str) -> Any:

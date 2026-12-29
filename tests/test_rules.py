@@ -42,7 +42,7 @@ def test_a_first_name_nobody_knows_counts_where_others_stand_in_the_same_way():
 
 @pytest.mark.parametrize("html, people", [
     ("<p>Geschäftsführer: Ann Lee, Bo Ray</p>", ["Ann Lee", "Bo Ray"]), ("<p>Vertreten durch:</p><p>Ann Lee</p><p>Bo Ray</p><p>Hauptstr. 1</p>", ["Ann Lee", "Bo Ray"]), ("<p>Vertreten durch die Geschäftsführerin Ann Lee</p>", ["Ann Lee"]),
-    ("<p>Directeur de la publication : Ann Lee – ann@acme.com</p>", []), ("<p>Geschäftsführung: Dr. Ann Lee (CEO), Bo Ray und Dana Cole</p>", ["Ann Lee", "Bo Ray", "Dana Cole"]), ("<p>Managing Directors: Ann Lee, Bo Ray, and Dana Cole</p>", ["Ann Lee", "Bo Ray", "Dana Cole"]),
+    ("<p>Directeur de la publication : Ann Lee – ann@acme.com</p>", ["Ann Lee"]), ("<p>Geschäftsführung: Dr. Ann Lee (CEO), Bo Ray und Dana Cole</p>", ["Ann Lee", "Bo Ray", "Dana Cole"]), ("<p>Managing Directors: Ann Lee, Bo Ray, and Dana Cole</p>", ["Ann Lee", "Bo Ray", "Dana Cole"]),
     ("<p>Angaben gemäß § 5 DDG</p><p>Malerbetrieb</p><p>Ann Lee</p><p>Hauptstr. 1</p>", ["Ann Lee"]), ("<p>Titular: Ann Lee</p>", ["Ann Lee"]), ("<p>Jednatel: Quarx Zyxtel</p>", ["Quarx Zyxtel"]), ("<p>Geschäftsführerin:</p><p>Ann Lee, Steuerberaterin</p>", ["Ann Lee"]),
     ("<p>Publisher: Acme Foods, a limited company</p>", []), ("<p>Gérante : Ann Lee – ann@acme.com</p>", ["Ann Lee"]), ("<p>Datenschutzbeauftragte: Ann Lee</p>", []), ("<p>Webdesign: Ann Lee</p>", []), ("<p>Aufsichtsratsvorsitzende: Ann Lee</p>", []),
     ("<p>Angaben gemäß § 5 DDG</p><p>Globex GmbH</p><p>Hauptstr. 1</p>", []), ("<p>Geschäftsführer / Juristische Person</p>", []),

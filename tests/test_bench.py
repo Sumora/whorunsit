@@ -1,4 +1,6 @@
 """How a blind test is counted."""
+import collections
+import csv
 import hashlib
 import json
 import pathlib
@@ -42,9 +44,22 @@ def test_the_published_tables_have_no_column_for_a_name():
     clear, hashed = set(), set()
     for file in (*BENCH.glob("test*.csv"), BENCH / "open200.csv", BENCH / "thrown_out.csv"):
         head, *rows = file.read_text(encoding="utf-8").splitlines()
-        assert head == ("website,reason" if file.stem == "thrown_out" else "website,country,list,size,somebody says who runs it,where" if file.stem == "open200" else "website,country,list,size,read,level,result"), file.name
+        assert head == ("website,country,list,size,read,0.1.2,0.1.1,0.1.0" if file.stem == "test6" else "website,reason" if file.stem == "thrown_out" else "website,country,list,size,somebody says who runs it,where" if file.stem == "open200" else "website,country,list,size,read,level,result"), file.name
         for row in rows:
             website = row.partition(",")[0]
             (hashed if website.startswith("sha256:") else clear).add(website)
     assert len(hashed) >= 55 and all(len(one) == 23 for one in hashed)
     assert not hashed & {"sha256:" + hashlib.sha256(one.encode()).hexdigest()[:16] for one in clear}
+
+
+def test_the_numbers_of_the_sixth_test():
+    """What the README says is what stands in the table."""
+    with (BENCH / "test6.csv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    said, front = ((BENCH.parent / name).read_text(encoding="utf-8") for name in ("bench/README.md", "README.md"))
+    assert len(rows) == 670 and "gave it 670 websites" in front
+    for version in ("0.1.2", "0.1.1", "0.1.0"):
+        count = collections.Counter(row[version] for row in rows)
+        named, (low, high) = len(rows) - count[""], score.wilson(count["right"], len(rows) - count[""])
+        line = next(line for line in said.splitlines() if line.startswith((f"| {version} ", f"| **{version}, as")))
+        assert [cell.strip(" *") for cell in line.split("|")[3:-1]] == [str(named), str(count["right"]), str(count["wrong"]), str(count["cannot tell"]), f"{100 * count['right'] / named:.1f}", f"{100 * low:.0f} to {100 * high:.0f}"]

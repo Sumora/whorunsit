@@ -1,8 +1,13 @@
 # What the readers are told
 
-Every question goes to two readers who do not see each other's answers. They are language models (Claude) that open the pages
-themselves; no human has read all of them. They get a company, its website, its country and one name. They know that some of
-the names are wrong on purpose. They do not know how many or which, or that a tool is being tested.
+Since test 3 every question goes to two readers who do not see each other's answers. They are language models (Claude) that
+open the pages themselves; no human has read all of them. They get a company, its website, its country and one name. They
+know that some of the names are wrong on purpose. They do not know how many or which, or that a tool is being tested. In
+test 6 they are not told of the wrong names either.
+
+In tests 1 and 2 the readers saw no name. They wrote down who runs the company, and no wrong names were planted.
+
+This is what they are told since test 3:
 
 > **Does this person run this company today?** Judge each name on its own. A company can come twice with different names;
 > that says nothing.
@@ -35,6 +40,7 @@ nor that somebody has. In this order:
 **Do the readers look?** Real people of the same companies who, by the company's own page, head only a part of it (finance,
 sales, one region) are mixed in. A reader who says yes to more than 2 of 30 of them is not used.
 
-Since test 4 the list is cut in two halves, so that no reader has to judge too many at a time: two fresh readers for each half, and more than 1 yes
-to the planted names of a half is too many. In test 5 that happened, and the half was read again: see [README.md](README.md). Since test 5
-the readers also have the pages as they were on the day of the test, for websites that are gone when they come.
+In tests 4 and 5 the list was cut in two halves, so that no reader had to judge too many at a time: two fresh readers for
+each half, and more than 1 yes to the planted names of a half was too many. In test 5 that happened, and the half was read
+again: see [README.md](README.md). Since test 5 the readers also have the pages as they were on the day of the test, for
+websites that are gone when they come.

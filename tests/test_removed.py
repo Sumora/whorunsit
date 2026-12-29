@@ -74,3 +74,9 @@ def test_the_list_holds_fingerprints_and_says_what_it_is():
 
 def test_nobody_has_asked_yet():
     assert not is_removed("Ann Lee", "acme.com")
+
+
+@pytest.mark.parametrize("written, gone", [("Ann Lee", True), ("Ann M. Lee", True), ("A. Lee", True), ("Lee, Ann", True), ("Marie Lee", True), ("Dr. Ann Marie Lee, MBA", True), ("Bo Lee", False), ("Ann Ray", False), ("M. Ray", False)])
+def test_all_lines_for_one_who_asks(monkeypatch, written, gone):
+    monkeypatch.setattr(removed, "_fingerprints", lambda: frozenset(removed.lines_for("Ann Marie Lee", "www.acme.com")))
+    assert is_removed(written, "acme.com") is gone and not is_removed(written, "globex.com")

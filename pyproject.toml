@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "whorunsit"
 dynamic = ["version"]
-description = "Who runs this company? Give it a website; it names the person and the pages that say so."
+description = "Who runs this company? Give it a website: it names the person it finds there, and the page that says so."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD-PARTY.md"]

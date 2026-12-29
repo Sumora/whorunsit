@@ -28,6 +28,14 @@ _INSIDE = {     # what tells the kind of a page in a longer address: "our-leader
     "contact": re.compile(r"\b(?:contact|kontakt|yhteystiedot|contatti|contacto)\b")}
 _NOT_THERE = re.compile(r"careers?|jobs?/|/jobs?\b|teams?/(?:pricing|features)|for-teams|peopleops|/products?/|/solutions?/|case-stud|privacy|/terms|cookie|/shop/|/cart|/tag/|/category/|/author/|/kategorie/|/categoria/|/feed\b|wp-json|"
                         r"team-?building|testimonial|refund|shipping", re.I)
+#: Without a model, where every page has to be worth it: the handbook of a product has pages about "teams" and "organizations" too, and they are not those of the company.
+_A_HANDBOOK = re.compile(r"^https?://(?:docs?|documentation|developers?|manual|api|status|learn|academy)\.|"
+                         r"/(?:docs?|documentation|changelog|api|reference|guides?|integrations?|templates?|examples?|tutorials?|courses?|books?|catalog(?:ue)?|use-?cases?)/|/[\w-]*\b(?:red|blue)-team\b", re.I)
+#: Whoever sells for the company has a page on its website, with an imprint and a chief of their own.
+_OF_A_DEALER = re.compile(r"/[^/]*(?:haendler|handler|dealer|forhandler|aterforsaljare|concessionn?a|franchise|reseller|distributor)[^/]*/[^/]+/", re.I)
+_A_TARIFF = re.compile(r"/(?:[\w-]+-)?teams/?$", re.I)
+#: "/es/company/leadership" says what "/company/leadership" has said.
+_A_LANGUAGE = re.compile(r"^([^/]+)/(?:[a-z]{2}(?:[-_][a-z]{2,4})?)(?=/)", re.I)
 #: Below these stand the houses of others, or one branch of many.
 _OF_A_PLACE = re.compile(r"/(?:find-(?:us|a|your)|where-to|her-finner-du[^/]*|locations?|branches|members?|dealers?|partners?|stores?|avdeling(?:er)?|medlemm\w*|forhandler\w*|aterforsaljare|standorte?|filialen?|mitglieder|haendler|handler|agences|magasins|adherents|"
                          r"sedes|sedi|oficinas|vestigingen|leden|oddzialy|toimipisteet)/", re.I)
@@ -48,12 +56,12 @@ _MAP = re.compile(r"<loc>\s*(?:<!\[CDATA\[\s*)?([^<\s\]]{10,400})", re.I)       
 
 
 class Tour:
-    """The pages of one website, in the order in which they are worth reading."""
+    """The pages of one website, in the order in which they are worth reading. `sparing`: without the handbooks of products, and no page in a second language."""
 
-    def __init__(self, front: str, sheet: Sheet) -> None:
-        self.front, self._home = front, registrable(front)
+    def __init__(self, front: str, sheet: Sheet, sparing: bool = False) -> None:
+        self.front, self._home, self._sparing = front, registrable(front), sparing
         self._known: dict[str, tuple[str, int]] = {}            # address: its kind, and how well it sounds
-        self._been = {_same(front)}
+        self._been, self._read = {_same(front)}, {_plainly(front)}
         self._taken: dict[str, int] = {}
         self._mapped = False
         self.see(front, sheet)
@@ -67,6 +75,7 @@ class Tour:
 
     def see(self, url: str, sheet: Sheet, kind: str = "") -> None:
         """Take in what a page links. The page above one that is linked is there as well."""
+        self._read.add(_plainly(url))
         base = join(url, sheet.about.get("base", "")) or url
         links: dict[str, list[str]] = {}
         for words, href, _ in sheet.links[:1500]:
@@ -105,8 +114,8 @@ class Tour:
 
     def next(self, least: int = 1) -> tuple[str, str, int] | None:
         """Kind, address and worth of the page to read now; None when no other is worth at least so much."""
-        best = max(((worth - self._taken.get(kind, 0) * _ONCE_MORE[kind], -len(address), kind, address) for address, (kind, worth) in self._known.items()
-                    if _same(address) not in self._been), default=None)
+        best = max(((min(worth - self._taken.get(kind, 0) * _ONCE_MORE[kind], worth // 10 if self._is_a_copy(address) else worth), -len(address), kind, address)
+                    for address, (kind, worth) in self._known.items() if _same(address) not in self._been), default=None)
         if not best or best[0] < least:
             return None
         worth, _, kind, address = best
@@ -114,12 +123,21 @@ class Tour:
         self._taken[kind] = self._taken.get(kind, 0) + 1
         return kind, address, worth
 
+    def _is_a_copy(self, address: str) -> bool:
+        """What was read in another language comes when nothing better is left: "/us/about" and "/uk/about" may be two pages, and "/en/impressum" may say "Please see the German version"."""
+        return self._sparing and _plainly(address) in self._read
+
     def _weigh(self, links: dict[str, list[str]]) -> None:
         for address, labels in links.items():
             path = urlsplit(address).path
             if not address.startswith("http") or len(path) < 2 and "?" not in address or path.count("/") > 6 or len(address) > 220 or _A_FILE.search(path) or registrable(address) != self._home:
                 continue
+            if self._sparing and (_A_HANDBOOK.search(address) and not _A_HANDBOOK.search(self.front) or _OF_A_DEALER.search(path) or path.endswith("/overview") and not re.search("compan|about|corporate", path)):
+                continue
+            labels = [label for label in labels if _bare(label) != "overview"] if self._sparing else labels         # of the product, mostly
             kind, worth = _kind(path, labels, slug(self._home.partition(".")[0]))
+            if self._sparing and kind == "team" and _A_TARIFF.search(path):
+                worth -= 45                         # "Acme for Teams" is a tariff; a club has teams as well, so it is read when nothing better is there
             if kind and worth > self._known.get(address, ("", 0))[1]:
                 self._known[address] = kind, worth
 
@@ -175,6 +193,11 @@ def join(address: str, link: str = "") -> str:
     except ValueError:
         return ""
     return whole
+
+
+def _plainly(address: str) -> str:
+    """The address without the language in it."""
+    return _A_LANGUAGE.sub(r"\1", _same(address))
 
 
 def _same(address: str) -> str:

@@ -203,5 +203,5 @@ class _Reading:
                 sheet.boxes.add((first, end))
             if inner == name:
                 if name in ("h1", "h2", "h3") and len(sheet.lines) > first:
-                    sheet.heads.append((first, sheet.lines[first]))
+                    sheet.heads.append((first, sheet.lines[first][:300]))           # it is read again for each card below it, and may have a million letters
                 break

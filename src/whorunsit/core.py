@@ -9,7 +9,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Protocol, TypeVar
@@ -29,6 +30,7 @@ SURE, LIKELY = "sure", "likely"
 UNREADABLE = "the model's answer could not be read"
 OF_ANOTHER = "the register speaks of another company"
 BY_RULES = "found by rules alone"       # so begins the `but` of every answer in which no model had a part
+MOST_LEADERS = 20               # nobody reads a longer list of those who may run a company, and each of them is looked for on every page
 CHECKED = 2                     # so many of the first model's people the sceptic is asked about, until one stands
 _LEADS = ("runs", "managing", "presides", "owns")
 _MD = re.compile(r"(?:^|& ?|and |, ?|/ ?)MD$")
@@ -163,12 +165,20 @@ def with_register(people: Sequence[Person], some: Sequence[Officer], company: st
         is_sure = person.level == SURE or officer.chief and registers.is_theirs(officer, theirs)
         found.append(replace(person, job=person.job or officer.job, level=SURE if is_sure else LIKELY, but="" if is_sure else person.but, pages=(*person.pages, spot)))
     if not any(one.level == SURE for one in found):
-        for officer in chiefs or some[:1]:
+        for officer in chiefs or _of_the_board(some):
+            if people and not registers.is_theirs(officer, theirs):
+                continue                        # the number of the house where the website is kept, or of whoever made it: beside somebody of ours its chiefs are only in the way
             if not any(names.surely_same(officer.name, one.name) for one in found):
                 but = ((OF_ANOTHER if not company else "the register speaks of another company of the same website") if not registers.is_theirs(officer, theirs) else
                        "one of several who stand for it in law" if len(chiefs) > 2 else "" if officer.chief else "only the board stands in the register")
                 found.append(Person(officer.name, officer.job, LIKELY if but else SURE, (Proof(officer.url, f"{officer.name} | {officer.job} | {officer.register}"),), but))
     return sorted(found, key=lambda one: one.level != SURE)
+
+
+def _of_the_board(some: Sequence[Officer]) -> list[Officer]:
+    """Where no manager stands in the register: the chair of the board, or its only member. Any other one is one of eight."""
+    chairs = [one for one in some if (find(fold(one.job), "chairs", *titles.RUNS) or fold(one.job).startswith("predsed")) and not find(fold(one.job), "deputy")]
+    return chairs[:1] or list(some if len(some) == 1 else ())
 
 
 def called(website: str, reading: Reading) -> list[str]:
@@ -368,7 +378,7 @@ def _more(claim: Claim, spot: Excerpt, ours: Sequence[str], website: str) -> str
             if way.search(fold(title)):
                 if len(title) > 90 or title.rstrip()[-1:] in (".", "!", "?") and not _INC.search(fold(title)) or any(_somebody_else(one, claim.name) for one in names.names_in(title)):
                     return ""               # a sentence is no title
-                less = [titles.smaller(title.strip(), job, ours, not _is_global(website), is_cut) for job in jobs]
+                less = [titles.smaller(proof.without_her_sign(title.strip(), claim.name, False), job, ours, not _is_global(website), is_cut) for job in jobs]
                 found.append(less[0] if less and all(less) else "")
     return min(found, key=bool, default="")         # said whole in one place is enough
 
@@ -600,26 +610,200 @@ def from_rules(website: str, company: str, reading: Reading, is_hidden: Callable
         return []
     label, home = website.partition(".")[0], reading.sheets[0][2] if reading.sheets else None
     ours = [name for name in dict.fromkeys((company, home.about.get("og:site_name", "") if home else "", label)) if name]
-    seen = [one for kind, url, sheet in reading.sheets for one in passages.passages(url, _FOR_RULES.get(kind, kind), sheet, ours)]
-    clear = rules.clear(seen, ours)
-    people, torn = proof.settle(clear, seen, ours)
-    leaders = sorted((one for one in people if one.rank), key=lambda one: one.rank)
-    if any(proof.is_the_chief(one.job) and not proof.on_a_board(one.passage) for one in leaders):
-        leaders = [one for one in leaders if not proof.on_a_board(one.passage)]         # beside the CEO "Dana Cole, Co-Founder" under "Board of Directors" has founded another company
+    seen = [one for kind, url, sheet in reading.sheets if kind != "news" or url in reading.new for one in _cut(reading, url, kind, sheet, ours)]          # an article without a date may be ten years old
+    in_law = [name for name in (reading.called(), *registers.own_lines(reading.sheets)) if name]
+    clear = rules.clear(seen, ours, lines=[line for _, _, sheet in reading.sheets for line in sheet.lines], in_law=in_law)
+    crowd = Counter(one.passage.url for one in clear if _A_CEO.search(fold(one.title)))
+    clear = [one for one in clear if crowd[one.passage.url] < 4]
+    # "Responsable de la publication : Paul Blanc", and on his card "Responsable marketing".
+    clear = [one for one in clear if one.rank <= len(titles.RUNS) or not any(card.who and names.surely_same(passages.person_in(card.who), one.name) and any(post.fields for line in card.lines for post in titles.posts(line)) for card in seen)]
+    # A sentence speaks where no card and no legal page does: "Acme was founded in 2012 by Bo Ray" is history, and "Ann Lee, Executive Director" is there today.
+    clear = [one for one in clear if not one.told] or clear
+    stated = _for_machines(reading, ours)
+    founders = [one.name for one in stated if fold(one.job) == "founder" or any(post.rank == "founded" for post in titles.posts(one.job))]
+    clear = [one for one in clear if one.passage.kind == "team" or not founders or not _is_a_founder_only(one) or any(names.same(one.name, other) for other in founders)
+             or bool(find(fold(one.passage.head), "our own people"))]            # the co-founder who stands on our front page, and is none of our founders, is a customer
+    people, torn = proof.settle(clear, [one for one in seen if one.kind != "news"], ours, in_law)
+    named = [one for one in people if one.rank]
+    if not torn and all(one.told for one in named):             # nor does a list for machines, which may still have the founder who died
+        people += [one for one in stated if not any(names.same(one.name, other.name) for other in people)]
+    leaders = _in_line([one for one in people if one.rank], seen, {url: sheet for _, url, sheet in reading.sheets})
+    chiefs = {one.passage.url for one in leaders if (proof.is_the_chief(one.job) or "co-ceo" in fold(one.job)) and proof.is_at_home(one)}
+    if chiefs:
+        leaders = [one for one in leaders if not proof.is_a_guest(one)]                 # beside our CEO "Dana Cole, Co-Founder" under "Board of Directors" has founded another company
+        leaders = [one for one in leaders if one.passage.url in chiefs or fold(one.title).strip(" :") not in listed("owns")]             # and "Owner: Bo Ray" on another page looks after a task
+    pages, in_office = {url: sheet for _, url, sheet in reading.sheets}, [one for one in leaders if fold(one.title) == "executive director"]
+    if in_office and not any(_is_on_the_board(one, pages) for one in in_office):             # she runs the house, and the president of its board does not
+        leaders = [one for one in leaders if fold(one.title).strip(" :") not in ("president", "director", "founder", "co-founder") or not _is_on_the_board(one, pages)]
+    grades = [one for one in leaders if _A_GRADE.search(fold(one.title))]
+    if len(grades) > 1:                         # one "Principal Consultant" has the firm, and two of them work for it
+        leaders = [one for one in leaders if one not in grades]
     if len(leaders) > 3 and titles.RUNS[(leaders[0].rank - 1) % len(titles.RUNS)] == "directs":
         return []                               # one or two plain directors run a small firm, a row of them runs nothing
-    texts = [sheet.lines for _, _, sheet in reading.sheets]
+    texts, leaders = [sheet.lines for _, _, sheet in reading.sheets], leaders[:MOST_LEADERS]
     if torn:                                    # the third in rank is not the answer where two are called the chief; the first of them on the page may be
         leaders = [one for one in torn if names.is_known(one.name) or any(names.same(one.name, other.name) for other in clear)]
     lands = {url: (sheet, _lands_of(sheet)) for url, sheet in ((url, sheet) for _, url, sheet in reading.sheets) if _is_global(website) and any(one.passage.url == url for one in leaders)}
     leaders = [one for one in leaders if one.passage.url not in lands or not _is_of_one_land(one, *lands[one.passage.url], titles.slug(f"{company} {website}"))]
     left = {one.name for one in leaders if gone.has_gone(one.name, texts, ours)}
     stay = [one for one in leaders if one.name not in left]
-    if stay and not proof.is_the_chief(stay[0].job) and any(proof.is_the_chief(one.job) for one in leaders if one.name in left):
+    if stay and not proof.is_the_chief(stay[0].job) and any(proof.is_the_chief(one.job) and (one.rank < 4 or stay[0].rank > len(titles.RUNS)) for one in leaders if one.name in left):
         return []                               # and neither is whoever comes after a chief who has left
     but = "several are called the chief" if torn else _leads_away(website, reading) if not company else ""
+    if stay and all({post.rank for post in titles.posts(one.title)} & set(titles.RUNS) == {"founded"} for one in stay):
+        if not any(one.passage.kind == "team" or find(fold(one.passage.head), "our own people") or not _is_a_founder_only(one) for one in stay) and _is_old(reading, all(one.told or one.passage.kind == "data" for one in stay)):
+            return []                           # a house from 1943, and nobody shows its founder among the crew
+        but = but or "a founder, which does not say who runs it now"           # the rules cannot know what all pages say
+    if stay and stay[0].passage.kind == "news":
+        but = but or "only their news says so"  # and somebody else may have come since: no list of words finds every way to say it
     sheets = {url: sheet for _, url, sheet in reading.sheets}
     return [Person(_shown(one.name), _of_one(one.job), LIKELY, (Proof(one.passage.url, "" if any(map(is_hidden, one.passage.lines)) else one.words),), BY_RULES + (f"; {but}" if but else ""), profile(one.name, sheets[one.passage.url])) for one in stay]
+
+
+def _is_a_founder_only(one: proof.Found) -> bool:
+    return {post.rank for post in titles.posts(one.title)} == {"founded"}           # "Vertreten durch" holds no post at all, and whoever stands behind it is no founder
+
+
+#: "Est. 1978", "Family owned since 1965", "Fondée à Lyon en 1974".
+_FROM_THE_START = re.compile(r"\b(?:founded|established|estd?|started|since|seit|gegrundet|fondee?|depuis|fundad[ao]|desde|fondat[ao]|dal|opgericht|sinds|grundat|sedan|grundlagt|grunnlagt|siden|zalozon[ay]|od|zalozeno)\b[^|]{0,40}?\b1[89]\d\d\b")
+_ITS_DATE = re.compile(r'"foundingDate"\s*:\s*"?1[89]\d\d')
+#: "A family firm in the third generation". Not "our third generation of pumps".
+_FOR_GENERATIONS = re.compile(r"famil.{0,60}\b(?:second|third|fourth|fifth|[2-6](?:nd|rd|th|\.|e|eme)|zweite|dritte|vierte|deuxieme|troisieme|quatrieme|segunda|tercera|cuarta|seconda|terza|quarta|tweede|derde|vierde|andra|tredje|fjarde)[rnms]?[ -]gener")
+
+
+#: A short line that is "Since 1987" and nothing else, or has a year in which she can hardly have begun: "Family owned since 1965".
+_OF_THE_HOUSE = re.compile(rf"{_FROM_THE_START.pattern}\W*$|.*\b1(?:8\d|9[0-7])\d\b")
+
+
+def _is_old(reading: Reading, by_any_line: bool) -> bool:
+    """The website gives a year before 2000 as its beginning, or speaks of generations. Where the founder stands on a card only a short sign counts, "Est. 1978", and no line about somebody:
+    "Ann has designed gardens since 1998, and she opened Acme in 2012", "Photographer since 1996"."""
+    longest = 300 if by_any_line else 45
+    return any(any(map(_ITS_DATE.search, sheet.data)) or any((by_any_line or _OF_THE_HOUSE.match(line)) and _FROM_THE_START.search(line) or _FOR_GENERATIONS.search(line) for line in map(fold, sheet.lines) if 6 <= len(line) <= longest and re.search(r"1[89]\d\d|gener", line))
+               for kind, _, sheet in reading.sheets if kind != "news")
+
+
+def _cut(reading: Reading, url: str, kind: str, sheet: Sheet, ours: Sequence[str]) -> list[passages.Passage]:
+    """The passages of a page. They are cut once, though the rules are asked after every page."""
+    if url not in reading.cut:
+        reading.cut[url] = passages.passages(url, _FOR_RULES.get(kind, kind), sheet, ours)
+    return reading.cut[url]
+
+
+def _for_machines(reading: Reading, ours: Sequence[str]) -> list[proof.Found]:
+    """The founders and the chiefs whom the pages name in schema.org, where a search engine reads them."""
+    mine, home = [letters for one in (*ours, reading.called()[:200]) for letters in [titles.slug(one)] if len(letters) > 2], registrable(reading.front)
+
+    def is_ours(name: str, url: str) -> bool:
+        letters, words = titles.slug(name), WORD.findall(fold(name))
+        begins = {"".join(words[:size]) for size in range(1, 6)}               # "Acme Pumps Ltd" is Acme, "Novartis" is not nova.com
+        return any(letters == one or min(len(letters), len(one)) >= 4 and (one in begins or one.startswith(letters)) for one in mine) or bool(url) and not name and registrable(url) == home
+
+    found: list[proof.Found] = []
+    for _, url, sheet in reading.sheets:
+        for name, job in evidence.stated(sheet, is_ours)[:200]:
+            rank, before = titles.leads(job, ours), next((one for one in found if names.same(name, one.name)), None)
+            if not names.is_known(name) and any(titles.slug(name).startswith(one) for one in mine):
+                continue                        # "Acme Pumps": the plugin asked for the founder, and somebody has typed the company
+            if rank and (not before or rank < before.rank):         # "Founder" on the front page, and "Founder & CEO" on that of the crew
+                found = [one for one in found if one is not before]
+                found.append(proof.Found(name, titles.alone(job), passages.Passage(url, "data", (f"{name} | {job}",), who=name), job, rank, f"{name} / {job}"))
+    return found
+
+
+#: Beside the founder these run a part of it with him, or work for him: "Juniorchef", "General Manager", "Co-Owner", "Delägare"; and "Seniorchefin" is his wife.
+_NO_HEIR = re.compile(r"junior|senior|manager|\bgm\b|betriebsleit|bedrijfsleid|bedriftsled|driftsled|styrer|mudur|yonetici|\bco[- ]|\bcopro|\bmit(?:inhaber|eigentumer)|\bmede|\bmedindeh|\bdelagare|\bcontitol|\bwspol|\bspolu|\btarstul|\bsuvlas|\bsolast|\bспів")
+
+
+def _rows(sheet: Sheet, one: proof.Found) -> tuple[range, int, int]:
+    """The smallest box that holds the name and the job, and the first and the last line of both."""
+    near = range(max(0, one.passage.at - 4), min(len(sheet.lines), one.passage.at + 5))
+    rows = [one.passage.at, *(at for at in near if sheet.lines[at] in one.passage.lines)] if one.passage.who else [one.passage.at]
+    first, last = min(rows), max(rows)
+    box = min((box for box in sheet.boxes if box[0] <= first and last < box[1]), key=lambda box: box[1] - box[0], default=(first, last + 1))
+    return range(box[0], min(box[1], len(sheet.lines))), first, last
+
+
+def _firm_in(title: str) -> str:
+    """"acme service gmbh" of "Geschäftsführerin Acme Service GmbH", folded. "" where no legal form stands."""
+    plain = fold(title)
+    ends = [hit.end for hit in find(plain, "legal forms")][:1]
+    starts = [hit.end for hit in find(plain, *titles.RUNS, "at") if ends and hit.end < ends[0]][-1:] or [0]
+    return plain[starts[0]:ends[0]].strip(" ,;:|-–—") if ends else ""
+
+
+def _praises(sheet: Sheet, one: proof.Found) -> bool:
+    """Above his name stands a sentence: "Working with them changed our business.", "Highly recommended!". Right below the title of the one before it is about that one."""
+    card, first, _ = _rows(sheet, one)
+    start = card.start if len(card) > 2 else 0
+    for at in range(first - 1, max(start, first - 4) - 1, -1):
+        line = sheet.lines[at]
+        if len(line) <= 60 and (passages.person_in(line) or titles.posts(line)) or any(at == head for head, _ in sheet.heads):
+            return False
+        if len(line) >= 26 or re.search(r"\w[.!]$", line):
+            return at == start or not titles.posts(sheet.lines[at - 1])
+    return False
+
+
+_A_BUTTON = re.compile(r"(?:read|view|see|learn|find|get|book|call|contact|more|mehr|weiter|profil|kontakt|termin|lire|voir|en savoir|contacter|leer|ver|mas|leggi|scopri|contatta|lees|meer|las mer|les mer|czytaj|wiecej|e-?mail|linked-?in|instagram|facebook|bio)\b")
+
+
+def _has_a_shop(sheet: Sheet, one: proof.Found) -> bool:
+    """Below his job stands a name: "Bella Pizza", "Dallas"."""
+    card, _, last = _rows(sheet, one)
+    below = sheet.lines[last + 1] if last + 1 in card else ""
+    return 2 < len(below) <= 40 and below[0].isupper() and not re.search(r"\d|@|[.!?:]$", below) and not _A_BUTTON.match(fold(below)) and not titles.posts(below) and not passages.person_in(below) and not find(fold(below), "fields", "other fields", "beside a job", "tells of somebody", "small words")
+
+
+_A_GRADE = re.compile(r"\bprincipal (?:consultant|photographer|instructor|trainer)\b")
+#: Four of them on one page are speakers, customers or guests.
+_A_CEO = re.compile(r"\b(?:ceo|chief executive|director general|directeur general|pdg)\b")
+
+
+def _is_on_the_board(one: proof.Found, pages: Mapping[str, Sheet]) -> bool:
+    """The last heading above that is no title and no name is that of a board."""
+    above = (text for at, text in reversed(pages[one.passage.url].heads) if at <= one.passage.at)
+    return next((passages.is_a_board(text) for text in above if passages.is_a_board(text) or not titles.posts(text) and not passages.person_in(text)), False)
+
+
+def _in_line(leaders: Sequence[proof.Found], seen: Sequence[passages.Passage], sheets: Mapping[str, Sheet]) -> list[proof.Found]:
+    """The surest first. Beside an owner or a director of the same family, whoever only founded the company is the father; an owner with another name may be a customer ("Owner", "Bella Pizza"),
+    somebody with a licence for Dallas, or a partner. Where the legal page names somebody, a managing director whom it does not name is one of another company, "Our partners: ... Geschäftsführer:
+    Bo Ray", or a partner in a daughter; but whoever is "Geschäftsführer" on our own team page is ours: the imprint may be old, or that of the web agency. Of eight with one title on the team page
+    those come first whom the legal page names as well. And a practice manager runs the practice where no dentist says so."""
+    ranks = {kind: at for at, kind in enumerate(titles.RUNS, 1)}
+    by_law = [fold(one.text) for one in seen if one.kind == "law"]
+    has_others = any(one.passage.kind == "law" and one.rank <= ranks["managing"] for one in leaders)
+    law = [fold(line) for url in dict.fromkeys(one.url for one in seen if one.kind == "law") for line in sheets[url].lines if len(line) <= 200] if has_others else []
+
+    def is_of_one_crew(one: proof.Found, other: proof.Found) -> bool:
+        """Side by side under "Our team", the only owner, with no shop of his own and no praise in his card: then he is no customer and has no licence for Dallas, but has bought it."""
+        head, is_the_only_one = fold(one.passage.head), sum(third.rank == ranks["owns"] for third in leaders) == 1
+        return (one.passage.url, one.passage.head) == (other.passage.url, other.passage.head) and (head in listed("page team") or bool(find(head, "our own people"))) and is_the_only_one and not (
+            _praises(sheets[other.passage.url], other) or _has_a_shop(sheets[other.passage.url], other) and not _has_a_shop(sheets[one.passage.url], one))
+
+    def is_of_ours(one: proof.Found) -> bool:
+        """And no customer below the crew, nor "Geschäftsführerin Acme Service GmbH", who runs a sister of ours: the legal page does not know that company."""
+        its = [text for text in (_firm_in(one.title), _firm_in(one.passage.head)) if text]
+        return (one.passage.kind == "team" or bool(find(fold(one.passage.head), "our own people"))) and all(any(text in line for line in law) for text in its) and not _praises(sheets[one.passage.url], one)
+
+    named = {one.name for one in leaders if one.rank <= ranks["managing"] and any(names.written(one.name).search(text) for text in by_law)}
+    named_here = {one.rank for one in leaders if one.name in named and is_of_ours(one)}
+
+    def place(one: proof.Found) -> float:
+        if fold(one.job) == "practice manager":
+            return len(titles.RUNS) + 1
+        if one.rank == ranks["founded"] and all(post.rank == "founded" for post in titles.posts(one.title)):
+            heirs = [other.rank for other in leaders if other.rank in (ranks["owns"], ranks["directs"]) and not _NO_HEIR.search(fold(other.title))
+                     and (names.one_family(one.name, other.name) or other.rank == ranks["owns"] and is_of_one_crew(one, other))]
+            return max(heirs, default=one.rank) + .5 * bool(heirs)
+        if one.rank > ranks["managing"] or proof.is_the_chief(one.job) or one.name in named:             # "our CEO, Ann Lee" in the text, and "Founder" on her card: before the other founders, behind today's chief
+            return one.rank - .5 * (one.rank == ranks["founded"] and proof.is_the_chief(one.job))
+        if has_others and not (is_of_ours(one) and (one.rank == ranks["runs"] or "managing director" in fold(one.job))):
+            return ranks["managing"] + .5
+        return one.rank + .25 * (one.rank in named_here)
+
+    return sorted(leaders, key=place)
 
 
 def _is_global(website: str) -> bool:
@@ -635,17 +819,25 @@ def _lands_of(sheet: Sheet) -> dict[int, set[str]]:
 
 def _is_of_one_land(one: proof.Found, sheet: Sheet, legal: dict[int, set[str]], ours: str) -> bool:
     """"Acme Österreich GmbH", and below it "Geschäftsführer: Ann Lee": on a page with the companies of three lands she runs that of hers."""
-    if one.passage.who and ":" not in one.passage.who or len(set().union(*legal.values())) < 3:
+    if one.passage.who and ":" not in one.passage.who.partition(one.name)[0] or len(set().union(*legal.values())) < 3:             # "Ann Lee: CEO" in a list is the card of a person, "Geschäftsführer: Ann Lee" is a legal line
         return False
     here = next((at for at in range(one.passage.at, min(one.passage.at + 14, len(sheet.lines))) if names.as_written(one.name, sheet.lines[at])), one.passage.at)
     above = next((legal[at] for at in range(here - 1, max(-1, here - 17), -1) if at in legal), set())
     return bool(above) and not any(titles.slug(land) in ours for land in above)
 
 
+_WHOSE = re.compile(r"^(?:(?:is|ist|est|es|è|é|jest|är|er)\s+)?(?:our|the|an?|unsere?|der|die|notre|nuestr[oa]|noss[oa]|(?:il |la )?nostr[oa]|onze|vår|vores|nasz[a]?)\s+(?=\S)", re.I)
+
+
 def _of_one(job: str) -> str:
-    """"Our founders", and under it their names: each of them is a Founder."""
-    one = re.sub(r"(?<=[a-z])s$", "", job)
-    return one[:1].upper() + one[1:] if one != job and find(fold(one), *titles.RUNS) else job
+    """"Our founders", and under it their names: each of them is a Founder. And "our Managing Director" is one."""
+    job = re.sub(r"(?<=[^\W\d_]{4})\.$", "", _WHOSE.sub("", job))
+    for ending in ("s", "es"):                  # "Fundadores"; not "Founder & Partner Emeritus"
+        one = job.removesuffix(ending)
+        last = one.split()[-1:]
+        if one != job and last and any(hit.end == len(fold(last[0])) for hit in find(fold(last[0]), *titles.RUNS)):
+            return one[:1].upper() + one[1:]
+    return job
 
 
 _FOR_RULES = {"order": "about", "person": "team", "contact": "about", "signed": "about"}

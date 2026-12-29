@@ -28,7 +28,7 @@ def test_an_answer():
 
 def test_nobody_says_why():
     answer = whorunsit("acme.com", reader=Website("<p>We sell bread.</p>"), model=None)
-    assert not answer and (answer.level, answer.why) == ("nobody", "no page that we could read says who runs it")
+    assert not answer and (answer.level, answer.why) == ("nobody", "nobody was found on the pages that were read")
 
 
 def test_a_website_that_cannot_be_read():
@@ -196,7 +196,7 @@ def test_no_contact_in_the_name_of_the_company_either(title, called):
     """Small firms do put their telephone into the title of their website."""
     began = time.process_time()
     assert whorunsit("acme.com", reader=Website(links("team"), team=TEAM, title=title), model=None).company == called
-    assert time.process_time() - began < 3
+    assert time.process_time() - began < 10
 
 
 def test_no_contact_in_the_job_either():

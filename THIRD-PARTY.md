@@ -36,7 +36,7 @@ THE SOFTWARE.
 
 ## The companies of the tests
 
-Only in the folder `bench`, not in what `pip` installs. The tables `test2.csv` to `test5.csv` hold website, country and size of companies from
+Only in the folder `bench`, not in what `pip` installs. The tables in `bench` hold websites, countries and sizes of companies from
 
 - the **[Free Company Dataset](https://docs.peopledatalabs.com/docs/free-company-dataset)** of People Data Labs, under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We drew some rows, put the sizes into three groups and left the other columns out.
