@@ -30,7 +30,7 @@ TOOL = {
         "website": {"type": "string", "description": "the company's website, such as acme.com"},
         "company": {"type": "string", "description": "the company's name, if known"},
         "country": {"type": "string", "description": "its country, if known"}}},
-    "annotations": {"readOnlyHint": True, "openWorldHint": True},
+    "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True},
 }
 
 
